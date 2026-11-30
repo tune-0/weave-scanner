@@ -4,6 +4,7 @@
  */
 
 import { toCsv, toWif } from '../engine/index.js';
+import { backupFilename, buildBackup, mergeEntries, parseBackup } from './backup.js';
 import { downloadBlob, downloadText, toFilename } from './download.js';
 import { el } from './guide.js';
 import { icon } from './icons.js';
@@ -19,7 +20,7 @@ import {
   summarizeEntries,
 } from './records.js';
 import { drawDraft } from './render.js';
-import { clearEntries, loadLibrary, removeEntry, tileFromStrings } from './storage.js';
+import { MAX_ENTRIES, clearEntries, loadLibrary, removeEntry, saveLibrary, tileFromStrings } from './storage.js';
 
 const RECENT_COUNT = 3;
 const $ = (id) => document.getElementById(id);
@@ -83,6 +84,9 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
   const ui = {
     subtitle: $('history-sub'),
     clear: $('history-clear'),
+    backup: $('history-export'),
+    restore: $('history-import'),
+    restoreFile: $('history-import-file'),
     stats: $('history-stats'),
     toolbar: $('history-toolbar'),
     search: $('history-search'),
@@ -158,6 +162,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     const shown = filterEntries(entries, view);
     ui.empty.hidden = hasAny;
     ui.clear.hidden = !hasAny;
+    ui.backup.hidden = !hasAny;
     ui.stats.hidden = ui.toolbar.hidden = ui.list.hidden = !hasAny;
     ui.none.hidden = !hasAny || shown.length > 0;
     ui.list.replaceChildren(...shown.map(createCard));
@@ -296,6 +301,39 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     notify('History cleared');
   }
 
+  /** Save every scan to one JSON file the user keeps (the photos and drafts included). */
+  function backUp() {
+    downloadText(backupFilename(), buildBackup(entries), 'application/json');
+    notify('Backup saved to your downloads');
+  }
+
+  /** Add the scans from a backup file. Scans already here are kept as they are. */
+  async function restore(file) {
+    if (!file) return;
+    try {
+      const { entries: incoming, skipped } = parseBackup(await file.text());
+      if (incoming.length === 0) {
+        notify(skipped ? 'No readable scans in that backup' : 'That backup has no scans');
+        return;
+      }
+      const merged = mergeEntries(loadLibrary(), incoming, MAX_ENTRIES);
+      if (merged.added === 0 && merged.dropped === 0) {
+        notify('Those scans are already saved');
+        return;
+      }
+      if (!saveLibrary(merged.entries)) {
+        notify('Not enough space on this device to restore');
+        return;
+      }
+      refresh();
+      const parts = [`Restored ${merged.added} ${merged.added === 1 ? 'scan' : 'scans'}`];
+      if (merged.dropped) parts.push(`${merged.dropped} left out (limit ${MAX_ENTRIES})`);
+      notify(parts.join('. '));
+    } catch (error) {
+      notify(error.message || 'Could not read that file');
+    }
+  }
+
   /* ---------- Wiring ---------- */
 
   const current = () => entries.find((item) => item.id === openId);
@@ -305,6 +343,14 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     renderList();
   });
   ui.clear.addEventListener('click', clearAll);
+  ui.backup.addEventListener('click', backUp);
+  const chooseBackup = () => ui.restoreFile.click();
+  ui.restore.addEventListener('click', chooseBackup);
+  $('history-restore-link').addEventListener('click', chooseBackup);
+  ui.restoreFile.addEventListener('change', () => {
+    restore(ui.restoreFile.files[0]);
+    ui.restoreFile.value = ''; // so choosing the same file again still fires
+  });
   $('history-start').addEventListener('click', onStart);
   $('recent-all').addEventListener('click', onSeeAll);
 

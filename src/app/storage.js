@@ -5,7 +5,7 @@
  */
 
 const KEY = 'weave-scanner:library:v1';
-const MAX_ENTRIES = 40;
+export const MAX_ENTRIES = 40;
 
 /**
  * @typedef {object} LibraryEntry
@@ -38,6 +38,11 @@ function writeLibrary(entries) {
   } catch {
     return false;
   }
+}
+
+/** Replace the whole library (used by backup import). @returns {boolean} false if the browser refused to store it */
+export function saveLibrary(entries) {
+  return writeLibrary(entries);
 }
 
 /** @returns {boolean} false if the browser refused to store it */

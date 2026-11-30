@@ -98,7 +98,20 @@ function showConnection() {
   els.status.textContent = navigator.onLine ? 'Online' : 'Offline';
 }
 
+/** iPhones and iPads (including iPadOS, which reports itself as a Mac) that have not installed the app yet. */
+function needsIosInstallHint() {
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  return isIos && !installed;
+}
+
 function setupInstall() {
+  if (needsIosInstallHint()) {
+    // iOS has no install prompt to trigger, so the button explains the manual steps instead.
+    els.install.hidden = false;
+    els.install.addEventListener('click', () => $('ios-install').showModal());
+    return;
+  }
   let installPrompt = null;
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -121,7 +134,25 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
   if (isLocal && !new URLSearchParams(location.search).has('sw')) return;
-  navigator.serviceWorker.register('sw.js').catch((error) => console.warn('Offline mode unavailable:', error));
+  // A controller already in charge means this is an update, not the first install.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let updateShown = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || updateShown) return;
+    updateShown = true;
+    $('update').hidden = false; // never reload on its own: the user may be in the middle of a scan
+  });
+  $('update-reload').addEventListener('click', () => location.reload());
+
+  navigator.serviceWorker
+    .register('sw.js')
+    .then((registration) => {
+      // An installed app is rarely closed, so look for a new version each time it is opened again.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') registration.update().catch(() => {});
+      });
+    })
+    .catch((error) => console.warn('Offline mode unavailable:', error));
 }
 
 /* ---------- Messages ---------- */

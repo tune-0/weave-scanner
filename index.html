@@ -198,7 +198,12 @@
             <h1 id="history-title">History</h1>
             <p class="muted" id="history-sub"></p>
           </div>
-          <button type="button" class="button button--outline button--sm" id="history-clear" hidden><span>Clear all</span></button>
+          <div class="page-head__actions">
+            <button type="button" class="button button--outline button--sm" id="history-export" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg><span>Back up</span></button>
+            <button type="button" class="button button--outline button--sm" id="history-import"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14" /></svg><span>Restore</span></button>
+            <button type="button" class="button button--outline button--sm" id="history-clear" hidden><span>Clear all</span></button>
+          </div>
+          <input type="file" id="history-import-file" accept="application/json,.json" hidden />
         </header>
 
         <div class="stats" id="history-stats"></div>
@@ -219,6 +224,7 @@
           <h2>No saved scans yet</h2>
           <p>A saved scan keeps its photo, draft, repeat and match. Everything stays on this device.</p>
           <button type="button" class="button button--primary" id="history-start">Start a scan</button>
+          <p class="muted empty__restore">Switching phones? <button type="button" class="text-button" id="history-restore-link">Restore a backup</button></p>
         </div>
       </section>
 
@@ -247,6 +253,19 @@
     </main>
 
     <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+    <div class="update" id="update" role="status" hidden>
+      <span>A new version is ready.</span>
+      <button type="button" class="button button--sm button--secondary" id="update-reload">Reload</button>
+    </div>
+
+    <dialog class="sheet sheet--confirm" id="ios-install" aria-labelledby="ios-install-title">
+      <form method="dialog" class="sheet__panel">
+        <h2 class="sheet__title sheet__title--small" id="ios-install-title">Add to Home Screen</h2>
+        <p class="muted">Tap the Share button in your browser, then choose <strong>Add to Home Screen</strong>. The app then opens full screen and works offline.</p>
+        <button type="submit" class="button button--primary">Got it</button>
+      </form>
+    </dialog>
 
     <!-- Saved scan: draft, photo and measurements -->
     <dialog class="sheet" id="detail" aria-labelledby="detail-title">
