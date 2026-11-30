@@ -4,6 +4,25 @@ Photograph a woven fabric and the app names the weave, finds the repeat, estimat
 and exports a weave draft (WIF, PNG, CSV). It is an installable web app (PWA) that works offline.
 Photos never leave the device. There is no build step and nothing to install except an editor.
 
+[![Tests](https://github.com/tune-0/weave-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/tune-0/weave-scanner/actions/workflows/test.yml)
+
+<p>
+  <img src="docs/screenshots/scan.png" alt="Scan tab" width="240" />
+  <img src="docs/screenshots/result.png" alt="A result: 2/2 twill, with its draft and closest matches" width="240" />
+  <img src="docs/screenshots/guide.png" alt="Weave guide" width="240" />
+</p>
+
+## Privacy
+
+Everything runs in the browser. Photos are analysed on the device and are never uploaded. Saved scans live in this
+browser's storage, and there is no server, account or tracking.
+
+## Deploy
+
+It is a static site with no build step, so any static host works. On Vercel, import the repo, choose the **Other**
+preset and leave the build settings empty. Pushes to `main` redeploy it. Bump `CACHE_VERSION` in `sw.js` with every
+release so installed copies update and show the "new version is ready" bar.
+
 ## Set up in VS Code
 
 1. Install [VS Code](https://code.visualstudio.com/) and [Node.js 20+](https://nodejs.org/) (Node is only needed for the tests).
@@ -38,6 +57,19 @@ long-press shortcuts (Scan, Saved scans) open the right tab.
 - **Recent scans** on the Scan tab shows the last three.
 - Scans live in this browser's localStorage (newest 40), so they never leave the device.
   Scans saved by v7 still open; they just have no match or time recorded.
+
+## Backup and restore
+
+**Back up** (History tab) saves every scan, with its photo and draft, to one `.json` file. **Restore** adds the scans
+from such a file; scans already saved are left alone, and the 40-scan limit still applies. Use it to move scans to a
+new phone or to keep a copy, because clearing the browser's site data deletes the saved scans. The file format is
+checked on import (`src/app/backup.js`).
+
+## Updates and installing
+
+When a new version is deployed, a bar offers **Reload**. The app never reloads by itself, so a scan in progress is
+safe. On iPhone and iPad the **Install** button explains Share, then Add to Home Screen, since iOS has no install prompt.
+On a phone held sideways the bottom tab bar stays, so the screen height goes to the content.
 
 ## Guide
 
@@ -100,6 +132,7 @@ and Light / Flip buttons when the device supports them. Only the square is captu
       catalog.js, guide.js, identify.js  the Guide and Identify tabs (guide.js builds the weave cards)
       diagrams.js                weave diagrams (SVG) for the Guide cards. No DOM code, so it is tested
       history.js                 History tab, Recent scans card, detail sheet
+      backup.js                  backup file: build, check and merge (no DOM, tested)
       records.js                 filtering, totals and date formatting for saved scans (no DOM, tested)
       zoom.js                    zoom maths (crop region, camera zoom range). No DOM code, so it is tested
       icons.js                   every icon the app draws
