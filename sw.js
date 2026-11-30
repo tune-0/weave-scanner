@@ -3,7 +3,7 @@
 // When you change ANY file below, bump CACHE_VERSION so installed copies update.
 // When you ADD a file under src/, add it to PRECACHE (npm test fails if you forget).
 
-const CACHE_VERSION = 'weave-scanner-v12';
+const CACHE_VERSION = 'weave-scanner-v13';
 
 const PRECACHE = [
   './',
