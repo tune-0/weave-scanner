@@ -72,3 +72,15 @@ test('shortName drops long parentheses but keeps the twist letter', () => {
 test('formatWhen can drop the year', () => {
   assert.equal(formatWhen(plain, { locale: 'en-US', short: true }), 'Mar 2');
 });
+
+test('a name the user gave replaces the weave name, and search finds names and notes', async () => {
+  const { displayName, filterEntries } = await import('../src/app/records.js');
+  const plain = { id: 1, name: 'Plain weave (tabby)', tile: ['01', '10'] };
+  const named = { id: 2, name: 'Plain weave (tabby)', label: ' Blue linen ', note: 'From the Tanglin market', tile: ['01', '10'] };
+  assert.equal(displayName(plain), 'Plain weave (tabby)');
+  assert.equal(displayName({ ...plain, label: '   ' }), 'Plain weave (tabby)');
+  assert.equal(displayName(named), 'Blue linen');
+  assert.deepEqual(filterEntries([plain, named], { query: 'linen' }).map((e) => e.id), [2]);
+  assert.deepEqual(filterEntries([plain, named], { query: 'tanglin' }).map((e) => e.id), [2]);
+  assert.deepEqual(filterEntries([plain, named], { query: 'tabby' }).map((e) => e.id), [1, 2]);
+});

@@ -45,6 +45,15 @@ export function saveLibrary(entries) {
   return writeLibrary(entries);
 }
 
+/** Change fields of one saved scan (its name or notes). @returns {boolean} false if it is gone or could not be stored */
+export function updateEntry(id, changes) {
+  const entries = loadLibrary();
+  const index = entries.findIndex((entry) => entry.id === id);
+  if (index === -1) return false;
+  entries[index] = { ...entries[index], ...changes };
+  return writeLibrary(entries);
+}
+
 /** @returns {boolean} false if the browser refused to store it */
 export function addEntry(entry) {
   return writeLibrary([entry, ...loadLibrary()]);

@@ -25,7 +25,7 @@ import { mountLoom } from './loom.js';
 import { mountGuide } from './guide.js';
 import { mountHistory } from './history.js';
 import { mountIdentify } from './identify.js';
-import { downloadBlob, downloadText, toFilename } from './download.js';
+import { saveFile, saveText, savedMessage, toFilename } from './download.js';
 import { formatPerCm } from './records.js';
 import { drawDraft, drawPhoto, locateCell } from './render.js';
 import { createSampleCanvas } from './sample.js';
@@ -494,14 +494,19 @@ function flipMarkAt(event) {
 
 /* ---------- Export and library ---------- */
 
-function exportAs(kind) {
+async function exportAs(kind) {
   if (!state.summary) return;
   const { repeat, weave } = state.summary;
   const base = weave.recognised ? toFilename(weave.name) : 'weave';
-  if (kind === 'wif') downloadText(`${base}.wif`, toWif(repeat.tile));
-  if (kind === 'csv') downloadText(`${base}.csv`, toCsv(repeat.tile), 'text/csv');
-  if (kind === 'png') els.draft.toBlob((blob) => downloadBlob(`${base}.png`, blob));
-  notify(`${kind.toUpperCase()} saved`);
+  let result;
+  if (kind === 'wif') result = await saveText(`${base}.wif`, toWif(repeat.tile));
+  if (kind === 'csv') result = await saveText(`${base}.csv`, toCsv(repeat.tile), 'text/csv');
+  if (kind === 'png') {
+    const blob = await new Promise((resolve) => els.draft.toBlob(resolve));
+    if (blob) result = await saveFile(`${base}.png`, blob);
+  }
+  const message = savedMessage(result, kind.toUpperCase());
+  if (message) notify(message);
 }
 
 /** The Save button reads "Saved" until the scan changes (a corrected mark, a new grid position). */

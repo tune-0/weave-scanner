@@ -56,3 +56,12 @@ test('merging keeps existing scans, skips duplicates, sorts newest first and res
 test('the filename carries the date', () => {
   assert.equal(backupFilename(new Date('2026-11-30T10:00:00Z')), 'weave-scanner-backup-2026-11-30.json');
 });
+
+test('a name and notes survive a backup, trimmed and limited in length', () => {
+  const entries = [entry(1, { label: '  Blue linen ', note: 'x'.repeat(600) }), entry(2, { label: '   ', note: 5 })];
+  const { entries: back } = parseBackup(buildBackup(entries));
+  assert.equal(back[0].label, 'Blue linen');
+  assert.equal(back[0].note.length, 500);
+  assert.equal('label' in back[1], false);
+  assert.equal('note' in back[1], false);
+});

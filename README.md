@@ -65,6 +65,13 @@ from such a file; scans already saved are left alone, and the 40-scan limit stil
 new phone or to keep a copy, because clearing the browser's site data deletes the saved scans. The file format is
 checked on import (`src/app/backup.js`).
 
+## Sharing and names
+
+On a phone or tablet that can share files, the **Export WIF / PNG / CSV** buttons and **Back up** open the share
+sheet (Files, Drive, Mail, a weaving app). On a computer, or where sharing is not available, they download as before.
+Closing the share sheet does nothing. Open a saved scan to give it a **Name** and **Notes**; both show in History,
+are searched by the search box, are used for export file names and are kept in backups. Code: `saveFile` in `download.js`.
+
 ## Updates and installing
 
 When a new version is deployed, a bar offers **Reload**. The app never reloads by itself, so a scan in progress is

@@ -138,7 +138,8 @@ canvas {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -508,7 +509,9 @@ body:not([data-tab='guide']) [data-panel='guide'] {
 }
 
 input[type='number'],
-input[type='search'] {
+input[type='search'],
+input[type='text'],
+textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.85rem;
@@ -518,7 +521,15 @@ input[type='search'] {
   font-size: 1rem;
 }
 
-input::placeholder {
+textarea {
+  min-height: 5.5rem;
+  padding: 0.65rem 0.85rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
   color: var(--muted);
 }
 
@@ -1973,6 +1984,22 @@ body[data-view='result'] .eyebrow {
   [data-panel='history'] .page-head__actions {
     justify-content: flex-start;
   }
+}
+
+/* ---------- Saved scans: name and notes ---------- */
+
+.sheet__fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.hcard__note {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
 }
 
 /* ---------- Update prompt ---------- */

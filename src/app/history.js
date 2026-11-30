@@ -5,11 +5,14 @@
 
 import { toCsv, toWif } from '../engine/index.js';
 import { backupFilename, buildBackup, mergeEntries, parseBackup } from './backup.js';
-import { downloadBlob, downloadText, toFilename } from './download.js';
+import { saveFile, saveText, savedMessage, toFilename } from './download.js';
 import { el } from './guide.js';
 import { icon } from './icons.js';
 import {
   FILTERS,
+  LABEL_MAX,
+  NOTE_MAX,
+  displayName,
   filterEntries,
   formatPerCm,
   formatWhen,
@@ -20,7 +23,7 @@ import {
   summarizeEntries,
 } from './records.js';
 import { drawDraft } from './render.js';
-import { MAX_ENTRIES, clearEntries, loadLibrary, removeEntry, saveLibrary, tileFromStrings } from './storage.js';
+import { MAX_ENTRIES, clearEntries, loadLibrary, removeEntry, saveLibrary, tileFromStrings, updateEntry } from './storage.js';
 
 const RECENT_COUNT = 3;
 const $ = (id) => document.getElementById(id);
@@ -64,11 +67,24 @@ function confirmAction({ title, text, label }) {
   });
 }
 
-function exportEntry(entry, kind) {
+function fileBase(entry) {
+  if (entry.label?.trim()) return toFilename(entry.label);
+  return isRecognised(entry) ? toFilename(entry.name) : 'weave';
+}
+
+/** Share or download a saved scan as WIF, CSV or PNG, and say so in a toast. */
+async function exportEntry(entry, kind, { notify, draft }) {
   const tile = tileFromStrings(entry.tile);
-  const base = isRecognised(entry) ? toFilename(entry.name) : 'weave';
-  if (kind === 'wif') downloadText(`${base}.wif`, toWif(tile));
-  if (kind === 'csv') downloadText(`${base}.csv`, toCsv(tile), 'text/csv');
+  const base = fileBase(entry);
+  let result;
+  if (kind === 'wif') result = await saveText(`${base}.wif`, toWif(tile));
+  if (kind === 'csv') result = await saveText(`${base}.csv`, toCsv(tile), 'text/csv');
+  if (kind === 'png') {
+    const blob = await new Promise((resolve) => draft.toBlob(resolve));
+    if (blob) result = await saveFile(`${base}.png`, blob);
+  }
+  const message = savedMessage(result, kind.toUpperCase());
+  if (message) notify(message);
 }
 
 /**
@@ -105,6 +121,8 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     draft: $('detail-draft'),
     photo: $('detail-photo'),
     readouts: $('detail-readouts'),
+    label: $('detail-label'),
+    note: $('detail-note'),
   };
 
   let entries = [];
@@ -181,13 +199,13 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
 
     const head = el('header', 'card__head');
     head.append(
-      el('h3', 'card__title', entry.name),
+      el('h3', 'card__title', displayName(entry)),
       el('span', recognised ? 'badge badge--small' : 'badge badge--small is-low', recognised ? 'Recognised' : 'Check'),
     );
 
     const media = el('button', 'hcard__media');
     media.type = 'button';
-    media.setAttribute('aria-label', `Open ${entry.name}`);
+    media.setAttribute('aria-label', `Open ${displayName(entry)}`);
     const thumb = el('img', 'hcard__thumb');
     thumb.src = entry.thumbnail ?? '';
     thumb.alt = '';
@@ -204,6 +222,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
 
     const facts = el('p', 'hcard__facts');
     facts.append(
+      ...(entry.label?.trim() ? [el('span', '', shortName(entry.name))] : []),
       el('span', '', `Repeat ${describeRepeat(entry)}`),
       ...(percent === null ? [] : [el('span', '', `Match ${percent}%`)]),
       el('span', '', formatWhen(entry)),
@@ -211,6 +230,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
 
     const body = el('div', 'card__body');
     body.append(media, facts);
+    if (entry.note?.trim()) body.append(el('p', 'hcard__note muted', entry.note.trim()));
 
     const foot = el('footer', 'card__foot');
     foot.append(
@@ -219,12 +239,9 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
         text: 'WIF',
         variant: 'button--outline button--sm',
         iconName: 'download',
-        onClick: () => {
-          exportEntry(entry, 'wif');
-          notify('WIF saved');
-        },
+        onClick: () => exportEntry(entry, 'wif', { notify, draft: detail.draft }),
       }),
-      makeButton({ text: `Delete ${entry.name}`, variant: 'button--ghost button--danger-text button--sm button--icon', iconName: 'trash', iconOnly: true, onClick: () => deleteEntry(entry) }),
+      makeButton({ text: `Delete ${displayName(entry)}`, variant: 'button--ghost button--danger-text button--sm button--icon', iconName: 'trash', iconOnly: true, onClick: () => deleteEntry(entry) }),
     );
 
     card.append(head, body, foot);
@@ -239,7 +256,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     thumb.src = entry.thumbnail ?? '';
     thumb.alt = '';
     const text = el('span', 'recent__text');
-    text.append(el('span', 'recent__name', entry.name), el('span', 'recent__meta', `${formatWhen(entry)} · ${describeRepeat(entry)}`));
+    text.append(el('span', 'recent__name', displayName(entry)), el('span', 'recent__meta', `${formatWhen(entry)} · ${describeRepeat(entry)}`));
     button.append(thumb, text, icon('chevron'));
     button.addEventListener('click', () => openDetail(entry.id));
     item.append(button);
@@ -255,14 +272,17 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     const recognised = isRecognised(entry);
     const percent = matchPercent(entry);
 
-    detail.title.textContent = entry.name;
+    detail.title.textContent = displayName(entry);
+    detail.label.value = entry.label ?? '';
+    detail.note.value = entry.note ?? '';
     detail.badge.textContent = recognised ? 'Recognised' : 'Check marks';
     detail.badge.classList.toggle('is-low', !recognised);
     detail.when.textContent = `Saved ${formatWhen(entry, { time: true })}`;
     detail.photo.src = entry.thumbnail ?? '';
     if (hasTile(entry)) drawDraft(detail.draft, tileFromStrings(entry.tile));
 
-    const facts = [makeFact('Repeat (ends × picks)', describeRepeat(entry))];
+    const facts = entry.label?.trim() ? [makeFact('Weave', entry.name)] : [];
+    facts.push(makeFact('Repeat (ends × picks)', describeRepeat(entry)));
     if (percent !== null) facts.push(makeFact('Match', `${percent}%`));
     if (entry.counts) {
       facts.push(makeFact('Ends per cm', formatPerCm(entry.counts.ends)), makeFact('Picks per cm', formatPerCm(entry.counts.picks)));
@@ -279,7 +299,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
   async function deleteEntry(entry) {
     const confirmed = await confirmAction({
       title: 'Delete this scan?',
-      text: `${entry.name}, saved ${formatWhen(entry)}. This cannot be undone.`,
+      text: `${displayName(entry)}, saved ${formatWhen(entry)}. This cannot be undone.`,
       label: 'Delete',
     });
     if (!confirmed) return;
@@ -302,9 +322,10 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
   }
 
   /** Save every scan to one JSON file the user keeps (the photos and drafts included). */
-  function backUp() {
-    downloadText(backupFilename(), buildBackup(entries), 'application/json');
-    notify('Backup saved to your downloads');
+  async function backUp() {
+    const result = await saveText(backupFilename(), buildBackup(entries), 'application/json');
+    if (result === 'shared') notify('Backup shared');
+    if (result === 'downloaded') notify('Backup saved to your downloads');
   }
 
   /** Add the scans from a backup file. Scans already here are kept as they are. */
@@ -363,21 +384,26 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     openId = null;
   });
 
-  $('detail-wif').addEventListener('click', () => {
-    if (current()) exportEntry(current(), 'wif');
-    notify('WIF saved');
-  });
-  $('detail-csv').addEventListener('click', () => {
-    if (current()) exportEntry(current(), 'csv');
-    notify('CSV saved');
-  });
-  $('detail-png').addEventListener('click', () => {
+  const exportCurrent = (kind) => current() && exportEntry(current(), kind, { notify, draft: detail.draft });
+  $('detail-wif').addEventListener('click', () => exportCurrent('wif'));
+  $('detail-csv').addEventListener('click', () => exportCurrent('csv'));
+  $('detail-png').addEventListener('click', () => exportCurrent('png'));
+
+  /** Keep a typed name or note as soon as the field loses focus. */
+  function saveField(field, limit, input) {
     const entry = current();
     if (!entry) return;
-    const base = isRecognised(entry) ? toFilename(entry.name) : 'weave';
-    detail.draft.toBlob((blob) => blob && downloadBlob(`${base}.png`, blob));
-    notify('PNG saved');
-  });
+    const value = input.value.trim().slice(0, limit);
+    if ((entry[field] ?? '') === value) return;
+    if (!updateEntry(entry.id, { [field]: value || undefined })) {
+      notify('Could not save that');
+      return;
+    }
+    refresh();
+    detail.title.textContent = displayName(current() ?? entry);
+  }
+  detail.label.addEventListener('change', () => saveField('label', LABEL_MAX, detail.label));
+  detail.note.addEventListener('change', () => saveField('note', NOTE_MAX, detail.note));
   $('detail-delete').addEventListener('click', () => current() && deleteEntry(current()));
 
   refresh();

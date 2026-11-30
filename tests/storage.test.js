@@ -48,3 +48,15 @@ test('a tile survives a round trip through strings', () => {
   const tile = [Uint8Array.from([1, 0]), Uint8Array.from([0, 1])];
   assert.deepEqual(tileFromStrings(tileToStrings(tile)), tile);
 });
+
+test('updateEntry changes one scan and leaves the rest', async () => {
+  const { updateEntry } = await import('../src/app/storage.js');
+  addEntry({ id: 1, name: 'a' });
+  addEntry({ id: 2, name: 'b' });
+  assert.equal(updateEntry(1, { label: 'Linen', note: 'hi' }), true);
+  const [two, one] = loadLibrary();
+  assert.equal(one.label, 'Linen');
+  assert.equal(one.name, 'a');
+  assert.equal(two.label, undefined);
+  assert.equal(updateEntry(99, { label: 'x' }), false);
+});

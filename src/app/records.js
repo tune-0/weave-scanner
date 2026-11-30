@@ -12,6 +12,14 @@ export const FILTERS = [
   { id: 'check', label: 'Needs check' },
 ];
 
+export const LABEL_MAX = 80;
+export const NOTE_MAX = 500;
+
+/** The name the user gave a scan, or the weave the engine named. */
+export function displayName(entry) {
+  return (typeof entry.label === 'string' && entry.label.trim()) || entry.name;
+}
+
 export function isRecognised(entry) {
   return typeof entry.recognised === 'boolean' ? entry.recognised : entry.name !== UNRECOGNISED_NAME;
 }
@@ -43,7 +51,7 @@ export function filterEntries(entries, { query = '', filter = 'all' } = {}) {
     if (filter === 'check' && isRecognised(entry)) return false;
     if (!needle) return true;
     const { ends, picks } = repeatSize(entry);
-    return `${entry.name} ${ends}x${picks} ${entry.date ?? ''}`.toLowerCase().includes(needle);
+    return `${entry.label ?? ''} ${entry.name} ${entry.note ?? ''} ${ends}x${picks} ${entry.date ?? ''}`.toLowerCase().includes(needle);
   });
 }
 

@@ -26,13 +26,15 @@ export function backupFilename(now = new Date()) {
 /** Keep a valid entry's known fields, or return null. */
 function cleanEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const { id, name, date, savedAt, thumbnail, tile, recognised, score, ends, picks, counts } = raw;
+  const { id, name, label, note, date, savedAt, thumbnail, tile, recognised, score, ends, picks, counts } = raw;
   if (!Number.isFinite(id) || typeof name !== 'string' || !name) return null;
   if (!Array.isArray(tile) || tile.length === 0 || tile.length > 512) return null;
   if (!tile.every((row) => typeof row === 'string' && row.length <= 512 && TILE_ROW.test(row))) return null;
   if (!tile.every((row) => row.length === tile[0].length)) return null;
 
   const entry = { id, name: name.slice(0, 200), tile };
+  if (typeof label === 'string' && label.trim()) entry.label = label.trim().slice(0, 80);
+  if (typeof note === 'string' && note.trim()) entry.note = note.trim().slice(0, 500);
   entry.date = typeof date === 'string' ? date.slice(0, 10) : '';
   if (typeof savedAt === 'string' && !Number.isNaN(new Date(savedAt).getTime())) entry.savedAt = savedAt;
   entry.thumbnail = typeof thumbnail === 'string' && THUMBNAIL.test(thumbnail) ? thumbnail : '';
