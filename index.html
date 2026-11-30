@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Weave Scanner</title>
+    <meta name="description" content="Photograph a woven fabric and identify its weave. Works offline." />
+    <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="src/app/main.js"></script>
+  </head>
+  <body data-tab="scan">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <span class="brand">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="3" /><path d="M5 5h7v7H5zM12 12h7v7h-7z" /></svg>
+        <span class="topbar__name">Weave Scanner</span>
+      </span>
+      <span class="topbar__status" id="status" role="status"></span>
+      <button type="button" class="button button--outline button--sm" id="install" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg><span>Install</span></button>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button type="button" data-tab="scan" aria-current="page"><span class="tabs__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8" /></svg></span><span>Scan</span></button>
+      <button type="button" data-tab="history"><span class="tabs__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2" /></svg><span class="tabs__badge" id="history-count" hidden></span></span><span>History</span></button>
+      <button type="button" data-tab="identify"><span class="tabs__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01" /></svg></span><span>Identify</span></button>
+      <button type="button" data-tab="guide"><span class="tabs__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" /></svg></span><span>Guide</span></button>
+      <span class="tabs__indicator" aria-hidden="true"></span>
+    </nav>
+
+    <div class="progress" aria-hidden="true"></div>
+
+    <main id="main" tabindex="-1">
+      <p class="banner" id="message" role="alert" hidden></p>
+
+      <!-- ================= Scan ================= -->
+      <section class="hero" id="hero" data-panel="scan" aria-labelledby="scan-title">
+        <div class="hero__copy rise">
+        <p class="eyebrow">Runs on this device. Works offline.</p>
+        <h1 id="scan-title">Name the weave. Count the threads.</h1>
+        <p class="lede">
+          Photograph a swatch or drop in a flatbed scan. The app reads each thread crossing, finds the repeat
+          and gives you a draft you can open in weaving software.
+        </p>
+        <div class="actions">
+          <button type="button" class="button button--primary" id="take-photo">Take photo</button>
+          <button type="button" class="button button--secondary" id="choose-file">Choose image</button>
+        </div>
+        <input type="file" id="camera-input" accept="image/*" capture="environment" hidden />
+        <input type="file" id="file-input" accept="image/*" hidden />
+        <p class="hero__more">
+          <button type="button" class="button button--ghost button--sm" id="sample">Try a sample image</button>
+          <span class="hero__drop">or drop an image here</span>
+        </p>
+
+        <details class="disclosure">
+          <summary>Tips for a clean photo</summary>
+          <ul class="plain-list">
+            <li>Fill the frame with cloth and hold the phone parallel to it.</li>
+            <li>Get close enough to see 10 to 40 threads across the frame.</li>
+            <li>Use even daylight, or light from one side to bring out the texture.</li>
+            <li>Keep the fabric flat and the photo sharp.</li>
+          </ul>
+        </details>
+        </div>
+        <figure class="loom" aria-hidden="true">
+          <div class="loom__window">
+            <canvas id="loom-canvas" width="320" height="320"></canvas>
+            <span class="loom__scan"></span>
+          </div>
+          <figcaption><span>Now weaving</span><span id="loom-name"></span></figcaption>
+        </figure>
+      </section>
+
+      <ol class="steps rise" id="steps" data-panel="scan" aria-label="How it works">
+        <li class="step"><h2 class="step__title">Capture</h2><p>A close photo or a flatbed scan of the swatch.</p></li>
+        <li class="step"><h2 class="step__title">Read</h2><p>Each crossing is classified, then the repeat is found and the weave named.</p></li>
+        <li class="step"><h2 class="step__title">Keep</h2><p>Export a WIF draft, or save the scan to History.</p></li>
+      </ol>
+
+      <div id="result" class="rise" data-panel="scan" hidden>
+        <section class="card card--flush summary" aria-labelledby="result-title">
+          <header class="card__head">
+            <h2 class="card__title" id="result-title">Result</h2>
+            <span class="card__tools">
+              <button type="button" class="button button--secondary button--sm" id="save"><span id="save-label">Save</span></button>
+              <button type="button" class="button button--ghost button--sm" id="scan-again" aria-label="New scan" title="New scan"><span>New scan</span></button>
+            </span>
+          </header>
+          <div class="card__body">
+            <div class="summary__body">
+              <div class="summary__text">
+                <p class="badge" id="weave-badge"></p>
+                <p class="weave-name" id="weave-name"></p>
+                <p class="muted" id="weave-detail"></p>
+                <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
+              </div>
+              <figure class="draft">
+                <canvas id="draft" aria-label="Weave draft, one repeat"></canvas>
+                <figcaption>One repeat. Dark cell: warp on top.</figcaption>
+              </figure>
+            </div>
+            <ul class="notes" id="warnings"></ul>
+            <div class="matches">
+              <h3 class="label">Closest matches</h3>
+              <ul class="bars" id="alternatives"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="card card--flush" aria-labelledby="photo-title">
+          <header class="card__head">
+            <h2 class="card__title" id="photo-title">Check the detection</h2>
+          </header>
+          <div class="card__body">
+            <label class="zoom">
+              <span>Zoom</span>
+              <input type="range" id="photo-zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom into the photo" />
+              <output id="photo-zoom-label">1.0×</output>
+            </label>
+            <p class="muted zoom__tip">Zoom in until each yarn is clearly visible. About 10 to 40 threads across works best.</p>
+            <figure class="figure">
+              <canvas id="photo" aria-label="Fabric photo with detected thread crossings"></canvas>
+              <figcaption>
+                <span class="key key--warp" aria-hidden="true"></span> warp on top
+                <span class="key key--weft" aria-hidden="true"></span> weft on top.
+                Tap a mark to correct it.
+              </figcaption>
+            </figure>
+
+            <details class="disclosure">
+              <summary>Adjust analysis</summary>
+              <div class="controls">
+                <label class="field">
+                  <span>Grid position, sideways</span>
+                  <input type="range" id="shift-x" min="0" max="1" step="0.02" value="0" />
+                </label>
+                <label class="field">
+                  <span>Grid position, up and down</span>
+                  <input type="range" id="shift-y" min="0" max="1" step="0.02" value="0" />
+                </label>
+                <label class="field">
+                  <span>Straighten: <output id="angle-label">auto</output></span>
+                  <input type="range" id="angle" min="-12" max="12" step="0.1" value="0" />
+                </label>
+                <label class="check"><input type="checkbox" id="auto-angle" checked /> Straighten automatically</label>
+                <label class="check"><input type="checkbox" id="warp-horizontal" /> Warp runs left to right in my photo</label>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section class="card card--flush" aria-labelledby="measure-title">
+          <header class="card__head">
+            <h2 class="card__title" id="measure-title">Measurements</h2>
+          </header>
+          <div class="card__body">
+            <dl class="readouts">
+              <div><dt>Repeat</dt><dd id="repeat"></dd></div>
+              <div><dt>Threads in view</dt><dd id="threads-in-view"></dd></div>
+              <div><dt>Ends per cm</dt><dd id="ends-per-cm">n/a</dd></div>
+              <div><dt>Picks per cm</dt><dd id="picks-per-cm">n/a</dd></div>
+            </dl>
+            <label class="field">
+              <span>Width the photo covers (mm)</span>
+              <input type="number" id="field-of-view" inputmode="decimal" min="1" step="0.5" placeholder="e.g. 25" />
+            </label>
+            <p class="muted">Needed for thread counts. Measure the fabric area in the frame, or photograph a ruler beside it.</p>
+          </div>
+        </section>
+
+        <section class="card dock" aria-labelledby="export-title">
+          <h2 class="label dock__label sr-only" id="export-title">Keep it</h2>
+          <div class="actions">
+            <button type="button" class="button button--primary" id="export-wif">Export WIF</button>
+            <button type="button" class="button button--secondary" id="export-png">PNG</button>
+            <button type="button" class="button button--secondary" id="export-csv">CSV</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card card--flush recent" id="recent" data-panel="scan" aria-labelledby="recent-title" hidden>
+        <header class="card__head">
+          <h2 class="card__title" id="recent-title">Recent scans</h2>
+          <button type="button" class="button button--ghost button--sm" id="recent-all"><span>See all</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+        </header>
+        <ul class="recent__list" id="recent-list"></ul>
+      </section>
+
+      <!-- ================= History ================= -->
+      <section data-panel="history" aria-labelledby="history-title">
+        <header class="page-head rise">
+          <div class="page-head__text">
+            <h1 id="history-title">History</h1>
+            <p class="muted" id="history-sub"></p>
+          </div>
+          <button type="button" class="button button--outline button--sm" id="history-clear" hidden><span>Clear all</span></button>
+        </header>
+
+        <div class="stats" id="history-stats"></div>
+
+        <div class="toolbar" id="history-toolbar">
+          <label class="search">
+            <span class="sr-only">Search saved scans</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+            <input type="search" id="history-search" placeholder="Search saved scans" autocomplete="off" />
+          </label>
+          <div class="chips" id="history-filters" role="group" aria-label="Filter saved scans"></div>
+        </div>
+
+        <ul class="history" id="history-list"></ul>
+        <p class="muted history__none" id="history-none" hidden>No saved scan matches that.</p>
+
+        <div class="card empty" id="history-empty">
+          <h2>No saved scans yet</h2>
+          <p>A saved scan keeps its photo, draft, repeat and match. Everything stays on this device.</p>
+          <button type="button" class="button button--primary" id="history-start">Start a scan</button>
+        </div>
+      </section>
+
+      <!-- ================= Identify ================= -->
+      <section data-panel="identify" aria-labelledby="identify-title">
+        <header class="page-head rise">
+          <div class="page-head__text">
+            <h1 id="identify-title">Identify a weave</h1>
+            <p class="muted">A few questions, no photo needed.</p>
+          </div>
+        </header>
+        <div id="identify-body"></div>
+      </section>
+
+      <!-- ================= Guide ================= -->
+      <section data-panel="guide" aria-labelledby="guide-title">
+        <header class="page-head rise">
+          <div class="page-head__text">
+            <h1 id="guide-title">Weave guide</h1>
+            <p class="muted">The weaves the app knows, and how to recognise each one.</p>
+          </div>
+        </header>
+        <label class="field"><span>Search weaves</span><input type="search" id="guide-search" placeholder="e.g. twill, mesh, towel" /></label>
+        <div id="guide-list"></div>
+      </section>
+    </main>
+
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+    <!-- Saved scan: draft, photo and measurements -->
+    <dialog class="sheet" id="detail" aria-labelledby="detail-title">
+      <div class="sheet__panel">
+        <header class="sheet__head">
+          <div class="sheet__heading">
+            <p class="badge" id="detail-badge"></p>
+            <h2 class="sheet__title" id="detail-title"></h2>
+            <p class="muted" id="detail-when"></p>
+          </div>
+          <button type="button" class="button button--ghost button--icon" id="detail-close" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </header>
+        <div class="sheet__media">
+          <figure>
+            <canvas id="detail-draft" aria-label="Weave draft, one repeat"></canvas>
+            <figcaption>One repeat. Dark cell: warp on top.</figcaption>
+          </figure>
+          <figure>
+            <img id="detail-photo" alt="Saved fabric photo with detected crossings" />
+            <figcaption>Scan</figcaption>
+          </figure>
+        </div>
+        <dl class="readouts" id="detail-readouts"></dl>
+        <div class="sheet__actions">
+          <button type="button" class="button button--primary" id="detail-wif">Export WIF</button>
+          <button type="button" class="button button--secondary" id="detail-png">PNG</button>
+          <button type="button" class="button button--secondary" id="detail-csv">CSV</button>
+        </div>
+        <button type="button" class="button button--danger-outline" id="detail-delete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete scan</button>
+      </div>
+    </dialog>
+
+    <dialog class="sheet sheet--confirm" id="confirm" aria-labelledby="confirm-title">
+      <form method="dialog" class="sheet__panel">
+        <h2 class="sheet__title sheet__title--small" id="confirm-title"></h2>
+        <p class="muted" id="confirm-text"></p>
+        <div class="sheet__actions sheet__actions--two">
+          <button type="submit" class="button button--secondary" value="cancel">Cancel</button>
+          <button type="submit" class="button button--danger" value="ok" id="confirm-ok">Delete</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="camera" id="camera" aria-label="Camera">
+      <div class="camera__stage" id="camera-stage">
+        <video id="camera-video" playsinline muted></video>
+        <div class="camera__guide" id="camera-guide" aria-hidden="true"></div>
+        <p class="camera__hint" id="camera-hint" role="status">Starting camera…</p>
+        <label class="zoom zoom--camera" id="camera-zoom-row" hidden>
+          <span>Zoom</span>
+          <input type="range" id="camera-zoom" min="1" max="4" step="0.1" value="1" aria-label="Camera zoom" />
+          <output id="camera-zoom-label">1.0×</output>
+        </label>
+      </div>
+      <div class="camera__bar">
+        <button type="button" class="camera__side" id="camera-close">Cancel</button>
+        <button type="button" class="camera__shutter" id="camera-shutter" aria-label="Take photo"></button>
+        <div class="camera__side camera__side--end">
+          <button type="button" class="camera__tool" id="camera-torch" hidden aria-pressed="false">Light</button>
+          <button type="button" class="camera__tool" id="camera-flip" hidden>Flip</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

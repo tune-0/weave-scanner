@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Weave Scanner Lab</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      body { padding: 1rem; }
+      main.lab { max-width: 64rem; margin: 0 auto; }
+      .lab h1 { font: 800 1.6rem/1.2 var(--font-display); }
+      .lab__bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 1rem 0; }
+      .lab__row { display: grid; grid-template-columns: 96px 1fr; gap: 0.9rem; padding: 0.8rem; margin-bottom: 0.7rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+      .lab__row canvas { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
+      .lab__fields { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+      .lab__fields select { min-height: 40px; max-width: 100%; }
+      .lab__result { margin: 0.4rem 0 0; font-size: 0.9rem; }
+      .lab__pass { color: var(--good); font-weight: 700; }
+      .lab__fail { color: var(--danger); font-weight: 700; }
+      .lab__summary { font: 700 1.1rem var(--font-body); }
+    </style>
+  </head>
+  <body>
+    <main class="lab">
+      <h1>Scanner Lab</h1>
+      <p class="muted">Test the engine on real fabric you already know. Add photos, choose each one's true weave, then run. Nothing leaves this device.
+      Use the same kind of photo you would scan with: square-on, evenly lit, 10 to 40 threads across.</p>
+      <div class="lab__bar">
+        <label class="button button--accent">Add photos<input id="files" type="file" accept="image/*" multiple hidden /></label>
+        <button class="button button--primary" id="run" type="button">Run all</button>
+        <button class="button button--outline" id="csv" type="button">Download results (CSV)</button>
+        <span class="lab__summary" id="summary" role="status"></span>
+      </div>
+      <div id="rows"></div>
+    </main>
+    <script type="module" src="tools/lab.js"></script>
+  </body>
+</html>

@@ -1,0 +1,142 @@
+# Weave Scanner
+
+Photograph a woven fabric and the app names the weave, finds the repeat, estimates thread count
+and exports a weave draft (WIF, PNG, CSV). It is an installable web app (PWA) that works offline.
+Photos never leave the device. There is no build step and nothing to install except an editor.
+
+## Set up in VS Code
+
+1. Install [VS Code](https://code.visualstudio.com/) and [Node.js 20+](https://nodejs.org/) (Node is only needed for the tests).
+2. Unzip this folder, then in VS Code choose **File > Open Folder** and pick it.
+3. Click **Install** when VS Code offers the recommended extensions (Live Server, Prettier, EditorConfig).
+4. Open `index.html`, right-click in the editor and choose **Open with Live Server**.
+   The app opens at http://127.0.0.1:8000 and reloads when you save.
+   No Live Server? Run `npm start` in the terminal and open http://localhost:8000.
+5. Run `npm test` in the terminal. All tests should pass.
+6. Optional: `git init`, then commit.
+
+## Design
+
+A quiet, editorial look: warm monochrome, a serif for headlines, a sans for the interface and monospace for numbers.
+Cards are 1px hairlines with an 8px radius and no shadows. Colour is rare: pale green and yellow for status, and
+clay only inside drawings. Dark mode follows the system setting.
+
+Fonts are system fonts by default (Newsreader, Geist and Geist Mono are used if installed). To self-host them,
+put `.woff2` files in a `fonts/` folder, add `@font-face` rules at the top of `styles.css`, list the files in
+`PRECACHE` in `sw.js` and bump `CACHE_VERSION`, so they also work offline.
+
+## Tabs and History
+
+The app has four tabs: **Scan**, **History**, **Identify** and **Guide**. The tab is kept in the URL hash
+(`#scan`, `#history`, `#identify`, `#guide`), so the Back button works and the installed app's
+long-press shortcuts (Scan, Saved scans) open the right tab.
+
+- **Save** on a result stores the scan in History: photo with marks, one-repeat draft, weave name, match, repeat size
+  and thread counts (if the photo width was entered). Saving again after a correction replaces that scan instead of duplicating it.
+- **History** shows totals, a search box, filter chips (All, Recognised, Needs check) and one card per scan.
+  Tap a card for the detail sheet: export WIF, PNG or CSV, or delete (with confirmation). **Clear all** empties it.
+- **Recent scans** on the Scan tab shows the last three.
+- Scans live in this browser's localStorage (newest 40), so they never leave the device.
+  Scans saved by v7 still open; they just have no match or time recorded.
+
+## Guide
+
+The Guide shows one card per weave: a diagram (charcoal = warp, bone = weft, clay = extra yarn), name, also-known-as,
+how to recognise it, examples and a collapsible **Care** note. Weaves with variants (rib, twill, pile) show small labelled
+diagrams. The search box matches names, also-known-as, descriptions and examples. Identify results use the same cards.
+Diagrams are schematic, not loom-ready drafts.
+
+## Scanner Lab (testing on real fabric)
+
+`lab.html` is a developer page, not part of the installed app. Open it with Live Server, add photos of fabrics
+whose weave you know, pick each true weave, and press **Run all**. It shows pass or miss per photo, the repeat and
+thread size found, and the runner-up guesses, and exports everything as CSV. Send that CSV (or the misses) when tuning
+the constants in `crossings.js`, `period.js` and `angle.js`.
+
+`npm run stress` is a second check: it renders known weaves under bad lighting, noise, blur, yarn twist and
+two-colour cloth and reports how many the engine still names correctly. It currently misses only when threads are
+under about 6 pixels wide.
+
+## Zoom
+
+Two Zoom sliders, label on the left and the value (1.0×) on the right:
+
+- **Live camera:** uses the phone's own zoom when the browser offers it (Android Chrome usually does), which is sharper.
+  Where it does not (most iPhones), the preview and the captured square are magnified digitally instead.
+- **Check the detection:** crops the middle of the original photo (kept at up to 2400 px) and re-analyses it at full
+  detail. Zooming in lowers the threads in view and makes each thread wider in pixels, which helps thin-thread warnings.
+  Manual crossing corrections are cleared when the zoom changes.
+
+## Camera
+
+"Take photo" opens a live camera view with a square framing guide, a hint line (lighting and focus),
+and Light / Flip buttons when the device supports them. Only the square is captured and analysed.
+
+- The browser asks for camera permission the first time. If it is refused, the app says how to allow it.
+- Browsers only allow the camera on **HTTPS** pages or **localhost / 127.0.0.1**. Live Server qualifies.
+  On any other plain-HTTP address the button falls back to the file picker (which opens the camera app on phones).
+- No camera, or a blocked one, never dead-ends: "Choose image" always works.
+
+## How the code is organised
+
+    index.html, styles.css       page and design (one stylesheet, sections in reading order)
+    sw.js, manifest.webmanifest  offline support and installability
+    src/engine/                  the analysis. No browser code, so it is testable in Node.
+      image.js                   grayscale, blur, rotate
+      angle.js                   how tilted are the threads?
+      period.js                  thread spacing and grid position
+      crossings.js               warp or weft on top, per crossing
+      draft.js                   draft matrix and repeat finder
+      weaves.js                  library of known weaves + matcher
+      export.js, measure.js      WIF/CSV and thread counts
+      quality.js                 lighting and focus measurements
+      analyze.js                 runs the steps above in order
+      synthetic.js               fake fabric images for tests and the sample button
+    src/app/                     the interface
+      main.js                    wires buttons to the engine
+      camera.js                  live camera, framing square, focus and light hints
+      render.js                  canvas drawing
+      loom.js                    the self-weaving swatch in the hero
+      catalog.js, guide.js, identify.js  the Guide and Identify tabs (guide.js builds the weave cards)
+      diagrams.js                weave diagrams (SVG) for the Guide cards. No DOM code, so it is tested
+      history.js                 History tab, Recent scans card, detail sheet
+      records.js                 filtering, totals and date formatting for saved scans (no DOM, tested)
+      zoom.js                    zoom maths (crop region, camera zoom range). No DOM code, so it is tested
+      icons.js                   every icon the app draws
+      storage.js, download.js, source.js, sample.js
+    tests/                       npm test
+
+## Common changes
+
+| I want to...                         | Edit                                                          |
+| ------------------------------------ | ------------------------------------------------------------- |
+| Add or change a card's text (also known as, examples, care) | `INFO` in `src/app/catalog.js` |
+| Add or change a weave diagram        | `DIAGRAMS` in `src/app/diagrams.js` (a tile grid, or a free drawing) |
+| Recognise another weave              | `src/engine/weaves.js`, add a line in `buildLibrary()`        |
+| Make matching stricter or looser     | `RECOGNISED_AT` in `weaves.js`                                |
+| Tune detection on real fabric        | constants at the top of `crossings.js`, `period.js`, `angle.js` |
+| Change colours or fonts              | the tokens at the top of `styles.css`; diagram colours are `PALETTE` in `diagrams.js` |
+| Restyle buttons, cards or tabs       | the matching section of `styles.css` (Controls: `.button--*`; Components: `.card*`; Navigation: `.tabs`) |
+| Add a button style                   | add a `.button--name` rule, then use `class="button button--name"` |
+| Add another tab                      | a `data-tab` button in `index.html`, a `data-panel` section, and the name in `TABS` in `main.js` |
+| Add a new source file                | add it to `PRECACHE` in `sw.js` (a test reminds you)         |
+
+## Testing while you edit
+
+- The offline cache is switched off on localhost, so you always see your latest code.
+- To test offline mode locally, open `http://127.0.0.1:8000/index.html?sw=1`, load the page once,
+  then in Chrome DevTools > Network choose **Offline** and reload.
+- Before publishing a change, bump `CACHE_VERSION` in `sw.js` so installed copies update.
+
+## Testing on a phone
+
+Install and camera access need **HTTPS**. Deploy the folder to Netlify Drop, GitHub Pages or Cloudflare Pages
+(all free, no build settings needed). Android Chrome: menu > Install app. iPhone Safari: Share > Add to Home Screen.
+To try your local copy on an Android phone without deploying, use Chrome DevTools "Remote devices" with port forwarding,
+which lets the phone open `localhost:8000`.
+
+## Known limits
+
+- Reliable on plain, twill, satin/sateen and basket weaves. Anything else is reported as unrecognised.
+- Needs a sharp, flat, evenly lit photo showing roughly 10 to 40 threads across.
+- Only tested on generated fabric images so far. Real fabric will need tuning of the constants above.
