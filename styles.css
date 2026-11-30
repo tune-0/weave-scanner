@@ -2083,3 +2083,83 @@ body[data-view='result'] .eyebrow {
     height: 3.75rem;
   }
 }
+
+/* ---------- WIF preview ---------- */
+
+.card__body--tight {
+  padding-block: 0.25rem;
+}
+
+.card .disclosure {
+  border-top: 0;
+}
+
+.wif {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.wif__row {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.wif__row .label {
+  margin: 0;
+}
+
+.wif__row .mono {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.wif__text {
+  width: 100%;
+  max-height: 14rem;
+  margin: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--text);
+  font: 0.75rem/1.5 var(--font-mono);
+}
+
+/* ---------- Camera: tap to focus ---------- */
+
+.camera__focus {
+  position: absolute;
+  width: 4rem;
+  height: 4rem;
+  border: 2px solid #f2d48a;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.camera__focus.is-on {
+  animation: focus-ring 1200ms var(--ease) forwards;
+}
+
+@keyframes focus-ring {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

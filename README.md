@@ -72,6 +72,18 @@ sheet (Files, Drive, Mail, a weaving app). On a computer, or where sharing is no
 Closing the share sheet does nothing. Open a saved scan to give it a **Name** and **Notes**; both show in History,
 are searched by the search box, are used for export file names and are kept in backups. Code: `saveFile` in `download.js`.
 
+## WIF preview
+
+**Preview the WIF file** (under the result, and in a saved scan) shows what the export contains: shafts and treadles,
+the threading, the treadling and the tie-up, plus the raw file text with a **Copy** button. WIF is only read by weaving
+software, so on a phone this is the way to check a draft; **PNG** shows it as a picture. Code: `wifpreview.js`;
+`describeDraft` in `src/engine/export.js` feeds both the preview and the file.
+
+## Tap to focus
+
+On cameras that report a focus mode (mostly Android Chrome, rear camera), tapping the viewfinder focuses there and
+shows a ring, then returns to continuous focus. Where it is not supported (iPhone, computers) taps do nothing.
+
 ## Updates and installing
 
 When a new version is deployed, a bar offers **Reload**. The app never reloads by itself, so a scan in progress is

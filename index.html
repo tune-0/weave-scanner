@@ -173,6 +173,15 @@
           </div>
         </section>
 
+        <section class="card" aria-label="WIF preview">
+          <div class="card__body card__body--tight">
+            <details class="disclosure" id="wif-preview">
+              <summary>Preview the WIF file</summary>
+              <div class="wif" id="wif-body"></div>
+            </details>
+          </div>
+        </section>
+
         <section class="card dock" aria-labelledby="export-title">
           <h2 class="label dock__label sr-only" id="export-title">Keep it</h2>
           <div class="actions">
@@ -293,6 +302,10 @@
           <label class="field"><span>Name</span><input type="text" id="detail-label" maxlength="80" placeholder="e.g. Blue linen, supplier X" autocomplete="off" /></label>
           <label class="field"><span>Notes</span><textarea id="detail-note" rows="3" maxlength="500" placeholder="Where it came from, weight, anything to remember"></textarea></label>
         </div>
+        <details class="disclosure" id="detail-wif-preview">
+          <summary>Preview the WIF file</summary>
+          <div class="wif" id="detail-wif-body"></div>
+        </details>
         <div class="sheet__actions">
           <button type="button" class="button button--primary" id="detail-wif">Export WIF</button>
           <button type="button" class="button button--secondary" id="detail-png">PNG</button>
@@ -317,6 +330,7 @@
       <div class="camera__stage" id="camera-stage">
         <video id="camera-video" playsinline muted></video>
         <div class="camera__guide" id="camera-guide" aria-hidden="true"></div>
+        <span class="camera__focus" id="camera-focus" aria-hidden="true"></span>
         <p class="camera__hint" id="camera-hint" role="status">Starting camera…</p>
         <label class="zoom zoom--camera" id="camera-zoom-row" hidden>
           <span>Zoom</span>

@@ -23,6 +23,7 @@ import {
   summarizeEntries,
 } from './records.js';
 import { drawDraft } from './render.js';
+import { mountWifPreview } from './wifpreview.js';
 import { MAX_ENTRIES, clearEntries, loadLibrary, removeEntry, saveLibrary, tileFromStrings, updateEntry } from './storage.js';
 
 const RECENT_COUNT = 3;
@@ -83,7 +84,7 @@ async function exportEntry(entry, kind, { notify, draft }) {
     const blob = await new Promise((resolve) => draft.toBlob(resolve));
     if (blob) result = await saveFile(`${base}.png`, blob);
   }
-  const message = savedMessage(result, kind.toUpperCase());
+  const message = savedMessage(result, kind.toUpperCase(), kind === 'wif' ? '. Opens in weaving software.' : '');
   if (message) notify(message);
 }
 
@@ -269,6 +270,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     const entry = entries.find((item) => item.id === id);
     if (!entry) return;
     openId = id;
+    wifPreview.close();
     const recognised = isRecognised(entry);
     const percent = matchPercent(entry);
 
@@ -384,6 +386,7 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
     openId = null;
   });
 
+  const wifPreview = mountWifPreview($('detail-wif-preview'), $('detail-wif-body'), () => (current() && hasTile(current()) ? tileFromStrings(current().tile) : null));
   const exportCurrent = (kind) => current() && exportEntry(current(), kind, { notify, draft: detail.draft });
   $('detail-wif').addEventListener('click', () => exportCurrent('wif'));
   $('detail-csv').addEventListener('click', () => exportCurrent('csv'));

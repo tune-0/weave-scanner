@@ -59,6 +59,43 @@ export function setTorch(track, on) {
   return track.applyConstraints({ advanced: [{ torch: on }] });
 }
 
+/** Can this camera focus on a chosen spot? (Android Chrome mostly; iPhones and computers cannot.) */
+export function focusSupported(track) {
+  const modes = track.getCapabilities?.().focusMode;
+  return Array.isArray(modes) && (modes.includes('single-shot') || modes.includes('manual'));
+}
+
+/**
+ * Where a tap on the viewfinder lands in the camera frame, as 0..1 coordinates.
+ * The video is shown with "cover" scaling and may be magnified by digital zoom.
+ *
+ * @param {{ width: number, height: number }} stage  size of the viewfinder
+ * @param {{ x: number, y: number }} tap             tap position inside the viewfinder
+ */
+export function tapToFramePoint(stage, tap, { videoWidth, videoHeight, digitalZoom = 1 }) {
+  const scale = Math.max(stage.width / videoWidth, stage.height / videoHeight);
+  const shownWidth = videoWidth * scale;
+  const shownHeight = videoHeight * scale;
+  // Digital zoom magnifies the picture about the centre of the viewfinder.
+  const x = (tap.x - stage.width / 2) / digitalZoom + stage.width / 2;
+  const y = (tap.y - stage.height / 2) / digitalZoom + stage.height / 2;
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+  return {
+    x: clamp((x + (shownWidth - stage.width) / 2) / shownWidth),
+    y: clamp((y + (shownHeight - stage.height) / 2) / shownHeight),
+  };
+}
+
+/** Focus once on a point (0..1 in the frame), then go back to continuous focus if the camera offers it. */
+export async function focusAt(track, point) {
+  const modes = track.getCapabilities?.().focusMode ?? [];
+  const mode = modes.includes('single-shot') ? 'single-shot' : 'manual';
+  await track.applyConstraints({ advanced: [{ focusMode: mode, pointsOfInterest: [point] }] });
+  if (modes.includes('continuous')) {
+    setTimeout(() => track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}), 1500);
+  }
+}
+
 /** The zoom range this camera offers: { min, max, step, hardware }. */
 export function cameraZoomRange(track) {
   return zoomRange(track.getCapabilities?.());

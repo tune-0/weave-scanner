@@ -68,3 +68,17 @@ test('warns when threads are too thin to read reliably', () => {
   const fine = analyzeFabric(renderFabric({ tile: WEAVES[0].tile }));
   assert.ok(!fine.warnings.some((message) => /pixels wide/.test(message)));
 });
+
+test('describeDraft and toWif agree, and the WIF text is stable', async () => {
+  const { describeDraft } = await import('../src/engine/index.js');
+  const tile = [[1, 0, 1, 1, 0, 0], [0, 1, 0, 1, 1, 0], [1, 0, 0, 0, 1, 1], [0, 1, 1, 0, 0, 1]].map((row) => Uint8Array.from(row));
+  const draft = describeDraft(tile);
+  assert.equal(draft.threading.length, 6);
+  assert.equal(draft.treadling.length, 4);
+  const wif = toWif(tile);
+  assert.match(wif, new RegExp(`Shafts=${draft.shafts}\\n`));
+  assert.match(wif, new RegExp(`Treadles=${draft.treadles}\\n`));
+  for (const { treadle, shafts } of draft.tieup) {
+    if (shafts.length) assert.ok(wif.includes(`${treadle}=${shafts.join(',')}`));
+  }
+});

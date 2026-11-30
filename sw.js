@@ -3,7 +3,7 @@
 // When you change ANY file below, bump CACHE_VERSION so installed copies update.
 // When you ADD a file under src/, add it to PRECACHE (npm test fails if you forget).
 
-const CACHE_VERSION = 'weave-scanner-v15';
+const CACHE_VERSION = 'weave-scanner-v16';
 
 const PRECACHE = [
   './',
@@ -28,6 +28,7 @@ const PRECACHE = [
   'src/app/sample.js',
   'src/app/source.js',
   'src/app/storage.js',
+  'src/app/wifpreview.js',
   'src/app/zoom.js',
   'src/engine/analyze.js',
   'src/engine/angle.js',

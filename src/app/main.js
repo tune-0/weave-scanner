@@ -12,12 +12,15 @@ import {
   captureFrame,
   closeStream,
   describeCameraError,
+  focusAt,
+  focusSupported,
   guideSide,
   hasMultipleCameras,
   isCameraSupported,
   openStream,
   setCameraZoom,
   setTorch,
+  tapToFramePoint,
   torchSupported,
   watchFrame,
 } from './camera.js';
@@ -26,6 +29,7 @@ import { mountGuide } from './guide.js';
 import { mountHistory } from './history.js';
 import { mountIdentify } from './identify.js';
 import { saveFile, saveText, savedMessage, toFilename } from './download.js';
+import { mountWifPreview } from './wifpreview.js';
 import { formatPerCm } from './records.js';
 import { drawDraft, drawPhoto, locateCell } from './render.js';
 import { createSampleCanvas } from './sample.js';
@@ -76,6 +80,7 @@ const els = {
     guide: $('camera-guide'),
     hint: $('camera-hint'),
     torch: $('camera-torch'),
+    focusRing: $('camera-focus'),
     flip: $('camera-flip'),
     zoomRow: $('camera-zoom-row'),
     zoom: $('camera-zoom'),
@@ -86,11 +91,12 @@ const els = {
 /** The photo being analysed, the latest analysis, and its summary. */
 const state = { original: null, source: null, result: null, summary: null, hasScrolled: false, savedId: null };
 
-/** Set once the History module is mounted, at the bottom of this file. */
+/** Set once the History module and the WIF preview are mounted, at the bottom of this file. */
 let historyTab = null;
+let wifPreview = null;
 
 /** The live camera: which way it faces, its video track, and the hint loop. */
-const camera = { facing: 'environment', track: null, torchOn: false, stopWatching: null, zoomRange: null };
+const camera = { facing: 'environment', track: null, torchOn: false, stopWatching: null, zoomRange: null, canFocus: false };
 
 /* ---------- Status, install, offline support ---------- */
 
@@ -229,6 +235,7 @@ async function startCamera() {
   video.classList.toggle('is-mirrored', camera.track.getSettings().facingMode === 'user');
   layoutGuide();
   torch.hidden = !torchSupported(camera.track);
+  camera.canFocus = focusSupported(camera.track) && camera.facing === 'environment';
   await setupCameraZoom();
   torch.setAttribute('aria-pressed', 'false');
   flip.hidden = !(await hasMultipleCameras());
@@ -283,6 +290,33 @@ function closeCamera() {
   camera.track = null;
   els.camera.zoomRow.hidden = true;
   if (els.camera.dialog.open) els.camera.dialog.close();
+}
+
+/** Tap the viewfinder to focus there, where the camera allows it. */
+async function focusOnTap(event) {
+  const { stage, video, focusRing } = els.camera;
+  if (!camera.canFocus || !camera.track || !video.videoWidth) return;
+  if (event.target.closest('.zoom--camera, .camera__hint')) return;
+
+  const box = stage.getBoundingClientRect();
+  const tap = { x: event.clientX - box.left, y: event.clientY - box.top };
+  focusRing.style.left = `${tap.x}px`;
+  focusRing.style.top = `${tap.y}px`;
+  focusRing.classList.remove('is-on');
+  void focusRing.offsetWidth; // restart the animation on a quick second tap
+  focusRing.classList.add('is-on');
+
+  const point = tapToFramePoint(box, tap, {
+    videoWidth: video.videoWidth,
+    videoHeight: video.videoHeight,
+    digitalZoom: Number(video.dataset.digitalZoom) || 1,
+  });
+  try {
+    await focusAt(camera.track, point);
+  } catch {
+    camera.canFocus = false; // this camera does not take a focus point after all: stop offering it
+    focusRing.classList.remove('is-on');
+  }
 }
 
 function takePhoto() {
@@ -410,6 +444,7 @@ function renderResult() {
 
   drawPhoto(els.photo, state.source.canvas, result);
   drawDraft(els.draft, repeat.tile);
+  wifPreview?.refresh();
 
   els.weaveName.textContent = weave.name;
   els.weaveBadge.textContent = weave.recognised ? 'Recognised' : 'Check marks';
@@ -505,7 +540,7 @@ async function exportAs(kind) {
     const blob = await new Promise((resolve) => els.draft.toBlob(resolve));
     if (blob) result = await saveFile(`${base}.png`, blob);
   }
-  const message = savedMessage(result, kind.toUpperCase());
+  const message = savedMessage(result, kind.toUpperCase(), kind === 'wif' ? '. Opens in weaving software.' : '');
   if (message) notify(message);
 }
 
@@ -648,6 +683,7 @@ function bindEvents() {
 
   const { dialog, torch, flip } = els.camera;
   $('camera-shutter').addEventListener('click', takePhoto);
+  els.camera.stage.addEventListener('click', focusOnTap);
   $('camera-close').addEventListener('click', closeCamera);
   dialog.addEventListener('close', closeCamera); // also runs on Esc
   torch.addEventListener('click', toggleTorch);
@@ -694,6 +730,7 @@ historyTab = mountHistory({
   onChange: showBadge,
   notify,
 });
+wifPreview = mountWifPreview($('wif-preview'), $('wif-body'), () => state.summary?.repeat.tile);
 showTab(tabFromHash(), { animate: false });
 requestAnimationFrame(moveTabIndicator);
 window.addEventListener('resize', moveTabIndicator);

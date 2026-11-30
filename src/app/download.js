@@ -46,9 +46,9 @@ export function saveText(filename, text, type = 'text/plain', options) {
 }
 
 /** The toast for a finished save, or '' when the user cancelled and nothing should be said. */
-export function savedMessage(result, label) {
+export function savedMessage(result, label, tail = '') {
   if (result === 'cancelled') return '';
-  return result === 'shared' ? `${label} shared` : `${label} saved`;
+  return `${label} ${result === 'shared' ? 'shared' : 'saved'}${tail}`;
 }
 
 /** "2/2 twill (Z)" -> "2-2-twill-z" */
