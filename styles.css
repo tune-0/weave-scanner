@@ -1145,6 +1145,62 @@ body[data-view='result'] .eyebrow {
   transition: transform 600ms var(--ease);
 }
 
+.confidence {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.confidence span:last-child {
+  font-family: var(--font-mono);
+}
+
+.why {
+  margin-top: 1.75rem;
+}
+
+.why__list {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.facts[hidden] {
+  display: none;
+}
+
+.facts__wide {
+  grid-column: 1 / -1;
+}
+
+.facts .label {
+  margin-bottom: 0.35rem;
+}
+
+.facts dd {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 #photo {
   background: #000;
   border-radius: var(--radius-sm);

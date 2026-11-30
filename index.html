@@ -98,17 +98,23 @@
                 <p class="weave-name" id="weave-name"></p>
                 <p class="muted" id="weave-detail"></p>
                 <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
+                <p class="confidence"><span id="confidence-label"></span><span id="confidence-value"></span></p>
               </div>
               <figure class="draft">
                 <canvas id="draft" aria-label="Weave draft, one repeat"></canvas>
                 <figcaption>One repeat. Dark cell: warp on top.</figcaption>
               </figure>
             </div>
+            <div class="why">
+              <h3 class="label">Why this result</h3>
+              <ul class="why__list" id="why-list"></ul>
+            </div>
             <ul class="notes" id="warnings"></ul>
             <div class="matches">
               <h3 class="label">Closest matches</h3>
               <ul class="bars" id="alternatives"></ul>
             </div>
+            <dl class="facts" id="weave-facts" hidden></dl>
           </div>
         </section>
 

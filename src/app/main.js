@@ -30,6 +30,8 @@ import { mountHistory } from './history.js';
 import { mountIdentify } from './identify.js';
 import { saveFile, saveText, savedMessage, toFilename } from './download.js';
 import { mountWifPreview } from './wifpreview.js';
+import { catalogEntryFor } from './catalog.js';
+import { confidenceLabel, whyLines } from './explain.js';
 import { formatPerCm } from './records.js';
 import { drawDraft, drawPhoto, locateCell } from './render.js';
 import { createSampleCanvas } from './sample.js';
@@ -63,6 +65,10 @@ const els = {
   weaveDetail: $('weave-detail'),
   meter: document.querySelector('.meter'),
   meterFill: $('meter-fill'),
+  confidenceLabel: $('confidence-label'),
+  confidenceValue: $('confidence-value'),
+  whyList: $('why-list'),
+  weaveFacts: $('weave-facts'),
   warnings: $('warnings'),
   alternatives: $('alternatives'),
   repeat: $('repeat'),
@@ -446,16 +452,23 @@ function renderResult() {
   drawDraft(els.draft, repeat.tile);
   wifPreview?.refresh();
 
-  els.weaveName.textContent = weave.name;
-  els.weaveBadge.textContent = weave.recognised ? 'Recognised' : 'Check marks';
+  const entry = catalogEntryFor(weave.best);
+  els.weaveName.textContent = entry ? entry.title : weave.best;
+  els.weaveBadge.textContent = weave.recognised ? 'Recognised' : 'Best guess';
   els.weaveBadge.classList.toggle('is-low', !weave.recognised);
-  els.weaveDetail.textContent = weave.recognised
-    ? `${percent}% of crossings match this weave`
-    : `Best match only ${percent}%. Check the marks on the photo below.`;
+  els.weaveDetail.textContent = !weave.recognised
+    ? `Closest match: ${weave.best}`
+    : entry && weave.best.toLowerCase() === entry.title.toLowerCase()
+      ? entry.aka
+      : weave.best;
   els.meterFill.style.setProperty('--v', percent);
   els.meter.classList.toggle('is-low', !weave.recognised);
-  const matches = weave.recognised ? [{ name: weave.name, score: weave.score }, ...weave.alternatives] : weave.alternatives;
+  els.confidenceLabel.textContent = confidenceLabel(weave.score);
+  els.confidenceValue.textContent = `${percent}%`;
+  els.whyList.replaceChildren(...whyLines({ weave, repeat, grid: result.grid }).map((text) => textItem(text)));
+  const matches = [{ name: weave.best, score: weave.score }, ...weave.alternatives];
   els.alternatives.replaceChildren(...matches.map(createMatchRow));
+  renderFacts(entry);
 
   els.repeat.textContent = `${repeat.ends} ends × ${repeat.picks} picks`;
   els.threadsInView.textContent = `${result.grid.cols} × ${result.grid.rows}`;
@@ -476,6 +489,34 @@ function createMatchRow({ name, score }) {
   track.append(fill);
   row.append(textSpan('bars__name', name), textSpan('bars__value', `${percent}%`), track);
   return row;
+}
+
+function textItem(text) {
+  const item = document.createElement('li');
+  item.textContent = text;
+  return item;
+}
+
+/** How to recognise it, example fabrics and care, from the guide. */
+function renderFacts(entry) {
+  els.weaveFacts.hidden = !entry;
+  if (!entry) return;
+  const fact = (label, text, className = '') => {
+    const group = document.createElement('div');
+    group.className = className;
+    const term = document.createElement('dt');
+    term.className = 'label';
+    term.textContent = label;
+    const detail = document.createElement('dd');
+    detail.textContent = text;
+    group.append(term, detail);
+    return group;
+  };
+  els.weaveFacts.replaceChildren(
+    fact('How to recognise', entry.tell),
+    fact('Example fabrics', entry.examples),
+    fact('Care', entry.care, 'facts__wide'),
+  );
 }
 
 function textSpan(className, text) {

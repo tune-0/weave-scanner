@@ -80,7 +80,7 @@ function bestAgreement(draft, candidate) {
 
 /**
  * Name the weave in a draft.
- * @returns {{ name: string, score: number, recognised: boolean, alternatives: { name: string, score: number }[] }}
+ * @returns {{ name: string, best: string, score: number, recognised: boolean, alternatives: { name: string, score: number }[] }}
  */
 export function identifyWeave(draft) {
   library ??= buildLibrary();
@@ -96,6 +96,7 @@ export function identifyWeave(draft) {
   const recognised = top.agreement >= RECOGNISED_AT;
   return {
     name: recognised ? top.name : 'Complex or unrecognised weave',
+    best: top.name, // the closest library weave, even when it is not a firm match
     score: top.agreement,
     recognised,
     alternatives: ranked.slice(1, 4).map(({ name, agreement }) => ({ name, score: agreement })),

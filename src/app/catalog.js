@@ -97,6 +97,13 @@ export const WEAVES = ROWS.map(([id, group, name, scannable, tell]) => {
   return { id, group, name, title: stripNote(name), scannable, tell, aka, examples, care };
 });
 
+/** Guide entry for a scanner weave name such as "2/2 twill (S)" or "Warp rib (2 picks together)". */
+export function catalogEntryFor(name) {
+  const text = name.toLowerCase();
+  const id = ['sateen', 'satin', 'twill', 'rib', 'basket', 'plain'].find((key) => text.includes(key));
+  return WEAVES.find((weave) => weave.id === id) ?? null;
+}
+
 /** Each option leads to another question (`next`) or to candidate weaves (`ids`). */
 export const TREE = {
   start: {
