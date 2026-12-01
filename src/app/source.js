@@ -5,7 +5,7 @@ import { cropRegion } from './zoom.js';
 const MAX_SIDE = 900;
 
 /** The full-size copy kept so zooming can re-read the fabric at full detail. */
-const MAX_ORIGINAL_SIDE = 2400;
+const MAX_ORIGINAL_SIDE = 3600;
 
 /** Copy a decoded image onto a canvas (shrunk if huge), so it outlives a closed ImageBitmap. */
 export function keepOriginal(drawable) {

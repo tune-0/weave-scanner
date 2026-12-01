@@ -103,3 +103,17 @@ export function rotateCrop(image, degrees, margin = rotationMargin(image.width, 
   }
   return { data, width, height };
 }
+
+/** Copy a rectangle out of an image (coordinates are rounded and clamped to the image). */
+export function cropImage(image, x, y, width, height) {
+  const left = Math.max(0, Math.round(x));
+  const top = Math.max(0, Math.round(y));
+  const w = Math.min(image.width - left, Math.round(width));
+  const h = Math.min(image.height - top, Math.round(height));
+  const data = new Float32Array(Math.max(0, w) * Math.max(0, h));
+  for (let row = 0; row < h; row++) {
+    const start = (top + row) * image.width + left;
+    data.set(image.data.subarray(start, start + w), row * w);
+  }
+  return { data, width: w, height: h };
+}

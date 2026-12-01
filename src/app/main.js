@@ -1,7 +1,10 @@
 import {
   CLEAN_REPEAT_AGREEMENT,
+  analyzeAuto,
   analyzeFabric,
+  compareAreas,
   flipCrossing,
+  readAreas,
   summarizeDraft,
   threadsPerCm,
   toCsv,
@@ -31,7 +34,7 @@ import { mountIdentify } from './identify.js';
 import { saveFile, saveText, savedMessage, toFilename } from './download.js';
 import { mountWifPreview } from './wifpreview.js';
 import { catalogEntryFor } from './catalog.js';
-import { confidenceLabel, guessLabel, whyLines } from './explain.js';
+import { areaCheckText, confidenceLabel, guessLabel, whyLines } from './explain.js';
 import { formatPerCm } from './records.js';
 import { drawDraft, drawPhoto, locateCell } from './render.js';
 import { createSampleCanvas } from './sample.js';
@@ -66,6 +69,7 @@ const els = {
   seeGuide: $('see-guide'),
   weaveBadge: $('weave-badge'),
   weaveDetail: $('weave-detail'),
+  weaveAreas: $('weave-areas'),
   meter: document.querySelector('.meter'),
   meterFill: $('meter-fill'),
   confidenceLabel: $('confidence-label'),
@@ -98,7 +102,18 @@ const els = {
 };
 
 /** The photo being analysed, the latest analysis, and its summary. */
-const state = { original: null, source: null, result: null, summary: null, hasScrolled: false, savedId: null };
+const state = {
+  original: null,
+  source: null,
+  result: null,
+  summary: null,
+  hasScrolled: false,
+  savedId: null,
+  autoZoom: null, // the zoom chosen automatically for this photo, or null when the person set it
+  areas: null, // what four separate areas of the photo read as, for the cross-check
+  areasFor: null, // the source and warp direction those areas were read from
+  areaCaution: null, // a caution when most areas disagree with the match
+};
 
 /** Set once the History module and the WIF preview are mounted, at the bottom of this file. */
 let historyTab = null;
@@ -379,14 +394,16 @@ function useSource(drawable) {
   state.source = prepareSource(state.original);
   state.hasScrolled = false;
   state.savedId = null;
+  state.autoZoom = null;
   resetControls();
-  runAnalysis();
+  runAnalysis({ auto: true });
 }
 
 /** Re-read the middle of the original photo at the chosen zoom, at full detail. */
 function changePhotoZoom() {
   if (!state.original) return;
   state.source = prepareSource(state.original, Number(els.photoZoom.value));
+  state.autoZoom = null; // the person chose this zoom
   state.hasScrolled = true;
   resetControls();
   runAnalysis();
@@ -411,7 +428,8 @@ function readOptions() {
   };
 }
 
-function runAnalysis() {
+/** `auto`: a newly opened photo, so pick the zoom as well. Otherwise re-read the current zoom. */
+function runAnalysis({ auto = false } = {}) {
   if (!state.source) return;
   clearMessage();
   els.status.textContent = 'Analysing…';
@@ -420,7 +438,17 @@ function runAnalysis() {
   // Let the browser paint the status before the heavy work blocks it.
   setTimeout(() => {
     try {
-      state.result = analyzeFabric(state.source.image, readOptions());
+      if (auto) {
+        const found = analyzeAuto((zoom) => prepareSource(state.original, zoom), readOptions());
+        state.source = found.source;
+        state.result = found.result;
+        state.autoZoom = found.zoom > 1 ? found.zoom : null;
+        els.photoZoom.value = found.zoom;
+        els.photoZoomLabel.textContent = formatZoom(found.zoom);
+      } else {
+        state.result = analyzeFabric(state.source.image, readOptions());
+      }
+      readAreasOnce();
       els.result.hidden = false;
       setView('result');
       showAngle();
@@ -436,6 +464,14 @@ function runAnalysis() {
       showConnection();
     }
   }, 30);
+}
+
+/** Read the four check areas once per photo and warp direction (shifting the grid does not change them). */
+function readAreasOnce() {
+  const key = `${state.result.warpHorizontal}`;
+  if (state.areasFor?.source === state.source && state.areasFor.key === key) return;
+  state.areas = readAreas(state.source.image, { warpHorizontal: state.result.warpHorizontal });
+  state.areasFor = { source: state.source, key };
 }
 
 function showAngle() {
@@ -468,6 +504,10 @@ function renderResult() {
     : entry && weave.best.toLowerCase() === entry.title.toLowerCase()
       ? entry.aka
       : weave.best;
+  const areaText = areaCheckText(compareAreas(state.areas ?? [], weave.best));
+  els.weaveAreas.textContent = areaText.line ?? '';
+  els.weaveAreas.hidden = !areaText.line;
+  state.areaCaution = areaText.caution;
   els.meterFill.style.setProperty('--v', percent);
   els.meter.classList.toggle('is-low', !weave.recognised);
   els.confidenceLabel.textContent = confidenceLabel(weave.score, crossings);
@@ -535,6 +575,10 @@ function textSpan(className, text) {
 
 function renderWarnings() {
   const notes = [...state.result.warnings];
+  if (state.autoZoom) {
+    notes.unshift(`Zoomed in ${formatZoom(state.autoZoom)} automatically so each thread is wide enough to read. Use the Zoom slider to change it.`);
+  }
+  if (state.areaCaution) notes.push(state.areaCaution);
   if (state.summary.repeat.agreement < CLEAN_REPEAT_AGREEMENT) {
     notes.push('The repeat is not a clean fit, so some crossings are probably misread. Tap wrong marks to fix them, or adjust the grid position.');
   }
@@ -664,6 +708,8 @@ function scanAgain() {
   setView('home');
   state.source = null;
   state.result = null;
+  state.areas = null;
+  state.areasFor = null;
   state.summary = null;
   state.savedId = null;
 }

@@ -155,9 +155,26 @@ Two Zoom sliders, label on the left and the value (1.0×) on the right:
 
 - **Live camera:** uses the phone's own zoom when the browser offers it (Android Chrome usually does), which is sharper.
   Where it does not (most iPhones), the preview and the captured square are magnified digitally instead.
-- **Check the detection:** crops the middle of the original photo (kept at up to 2400 px) and re-analyses it at full
+- **Check the detection:** crops the middle of the original photo (kept at up to 3600 px) and re-analyses it at full
   detail. Zooming in lowers the threads in view and makes each thread wider in pixels, which helps thin-thread warnings.
   Manual crossing corrections are cleared when the zoom changes.
+
+## Automatic zoom
+
+A new photo is analysed at 1.0×. If the threads come out thinner than about 6 pixels (or no rhythm is found), the app
+zooms into the middle of the original by itself, up to 4×, and tries again, then keeps the first zoom that reads well.
+The Zoom slider moves to the chosen value and a note says so. Moving the slider yourself switches the automatic choice off.
+Zooming only helps while the photo still has detail: when a zoom no longer widens the threads, or would leave fewer than
+8 threads in view, the search stops and the best earlier attempt is kept (with the usual "threads are only about N pixels
+wide" caution). Code: `analyzeAuto` in `src/engine/autoscale.js`; the app passes it a function that crops the original.
+
+## Cross-check of other areas
+
+After the main reading, the engine reads the weave again from four overlapping windows (each 65% of the photo, one per corner),
+each with its own tilt, spacing and grid position. The result card says how many agree ("All 4 other areas of the photo read
+as the same weave."). If a clear majority names a different weave, a caution says so. A crease, shadow or lens edge usually
+spoils one area, not all four, so this catches many wrong answers. It is a check, not a vote: the marks you can correct always
+belong to the main reading. Code: `src/engine/consensus.js`; the wording is `areaCheckText` in `explain.js`.
 
 ## Camera
 
@@ -177,6 +194,8 @@ and Light / Flip buttons when the device supports them. Only the square is captu
       image.js                   grayscale, blur, rotate
       angle.js                   how tilted are the threads?
       period.js                  thread spacing and grid position
+      autoscale.js               picks the zoom when threads are too thin
+      consensus.js               re-reads four areas of the photo as a cross-check
       crossings.js               warp or weft on top, per crossing
       draft.js                   draft matrix and repeat finder
       weaves.js                  library of known weaves + matcher
@@ -233,5 +252,5 @@ which lets the phone open `localhost:8000`.
 ## Known limits
 
 - Reliable on plain, twill, satin/sateen and basket weaves. Anything else is reported as unrecognised.
-- Needs a sharp, flat, evenly lit photo showing roughly 10 to 40 threads across.
+- Needs a sharp, flat, evenly lit photo. The app zooms in by itself when threads are thin, but it cannot add detail the photo does not have: if threads stay under about 6 pixels wide, take the photo closer.
 - Only tested on generated fabric images so far. Real fabric will need tuning of the constants above.

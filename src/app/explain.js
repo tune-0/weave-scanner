@@ -35,3 +35,15 @@ export function whyLines({ weave, repeat, grid }) {
   }
   return lines;
 }
+
+/**
+ * What the check of other photo areas says. `check` comes from `compareAreas`.
+ * Returns the line to show, plus a caution when most areas disagree with the match.
+ */
+export function areaCheckText({ readable, agree, topOther, otherCount }) {
+  if (readable < 2) return { line: null, caution: null };
+  const line = agree === readable ? `All ${readable} other areas of the photo read as the same weave.` : `${agree} of ${readable} other areas of the photo read as the same weave.`;
+  const outvoted = otherCount >= 2 && otherCount > agree;
+  const caution = outvoted ? `Most other areas of the photo read as ${topOther}. This match may be wrong, so check the marks or try a closer photo.` : null;
+  return { line, caution };
+}

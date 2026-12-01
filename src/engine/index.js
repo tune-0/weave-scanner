@@ -1,4 +1,6 @@
 export { analyzeFabric, summarizeDraft, flipCrossing, CLEAN_REPEAT_AGREEMENT } from './analyze.js';
+export { analyzeAuto, ZOOM_STEPS } from './autoscale.js';
+export { compareAreas, readAreas } from './consensus.js';
 export { toDraft, findRepeat } from './draft.js';
 export { identifyWeave, libraryTiles, listWeaveFamilies, weaveFamily, weaveType } from './weaves.js';
 export { toWif, toCsv, describeDraft } from './export.js';
