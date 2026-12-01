@@ -99,6 +99,7 @@
                 <p class="muted" id="weave-detail"></p>
                 <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
                 <p class="confidence"><span id="confidence-label"></span><span id="confidence-value"></span></p>
+                <a class="text-button" id="see-guide" href="#guide" hidden>See in Guide</a>
               </div>
               <figure class="draft">
                 <canvas id="draft" aria-label="Weave draft, one repeat"></canvas>
@@ -111,8 +112,9 @@
             </div>
             <ul class="notes" id="warnings"></ul>
             <div class="matches">
-              <h3 class="label">Closest matches</h3>
+              <h3 class="label">All weave types</h3>
               <ul class="bars" id="alternatives"></ul>
+              <p class="muted matches__note">Match is the share of crossings that agree. Random marks score about 50%, so only high scores mean much.</p>
             </div>
             <dl class="facts" id="weave-facts" hidden></dl>
           </div>
@@ -193,6 +195,7 @@
           <div class="actions">
             <button type="button" class="button button--primary" id="export-wif">Export WIF</button>
             <button type="button" class="button button--secondary" id="export-png">PNG</button>
+            <button type="button" class="button button--secondary" id="export-pdf" title="Opens the print dialog. Choose Save as PDF.">PDF</button>
             <button type="button" class="button button--secondary" id="export-csv">CSV</button>
           </div>
         </section>
@@ -315,6 +318,7 @@
         <div class="sheet__actions">
           <button type="button" class="button button--primary" id="detail-wif">Export WIF</button>
           <button type="button" class="button button--secondary" id="detail-png">PNG</button>
+          <button type="button" class="button button--secondary" id="detail-pdf" title="Opens the print dialog. Choose Save as PDF.">PDF</button>
           <button type="button" class="button button--secondary" id="detail-csv">CSV</button>
         </div>
         <button type="button" class="button button--danger-outline" id="detail-delete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete scan</button>

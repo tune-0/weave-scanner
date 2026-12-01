@@ -22,10 +22,10 @@ const ROWS = [
   ['mock-leno', 'Open and sheer', 'Mock leno weave', false, 'Looks like leno but nothing twists. Groups of threads drawn together leave small gaps.'],
   ['doup-leno', 'Open and sheer', 'Doup leno', false, 'Leno made with a doup heddle. Secure open mesh, often used for selvages and nets.'],
   ['pile', 'Surface and texture', 'Pile weave (warp pile, weft pile)', false, 'Cut or looped yarns stand up from a flat ground cloth. Velvet, terry and corduroy.'],
-  ['honeycomb', 'Surface and texture', 'Honeycomb weave (waffle)', false, 'Square cells with raised ridges and hollows, like a honeycomb. Absorbent.'],
-  ['huckaback', 'Surface and texture', 'Huckaback weave', false, 'Small floats on a rough, absorbent surface. Typical for towels.'],
+  ['honeycomb', 'Surface and texture', 'Honeycomb weave (waffle)', true, 'Square cells with raised ridges and hollows, like a honeycomb. Absorbent.'],
+  ['huckaback', 'Surface and texture', 'Huckaback weave', true, 'Small floats on a rough, absorbent surface. Typical for towels.'],
   ['crepe', 'Surface and texture', 'Crepe weave', false, 'Pebbly, irregular surface with no visible repeat, from twisted yarn or scattered floats.'],
-  ['bedford', 'Surface and texture', 'Bedford cord weave', false, 'Lengthwise raised cords separated by fine grooves. Plain bands with floats beneath.'],
+  ['bedford', 'Surface and texture', 'Bedford cord weave', true, 'Lengthwise raised cords separated by fine grooves. Plain bands with floats beneath.'],
   ['pique', 'Surface and texture', 'Piqué weave (marcella)', false, 'Raised geometric shapes with a padded look, made with stuffer warps.'],
   ['dotted-swiss', 'Surface and texture', 'Dotted Swiss (clipped spot)', false, 'Small raised dots on sheer cotton. The back shows clipped thread ends.'],
   ['seersucker', 'Surface and texture', 'Seersucker (slack-tension weave)', false, 'Puckered stripes alternate with flat stripes, from slack and tight warp.'],
@@ -100,7 +100,7 @@ export const WEAVES = ROWS.map(([id, group, name, scannable, tell]) => {
 /** Guide entry for a scanner weave name such as "2/2 twill (S)" or "Warp rib (2 picks together)". */
 export function catalogEntryFor(name) {
   const text = name.toLowerCase();
-  const id = ['sateen', 'satin', 'twill', 'rib', 'basket', 'plain'].find((key) => text.includes(key));
+  const id = ['honeycomb', 'huckaback', 'bedford', 'sateen', 'satin', 'twill', 'rib', 'basket', 'plain'].find((key) => text.includes(key));
   return WEAVES.find((weave) => weave.id === id) ?? null;
 }
 

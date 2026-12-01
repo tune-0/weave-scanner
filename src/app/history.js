@@ -22,6 +22,7 @@ import {
   shortName,
   summarizeEntries,
 } from './records.js';
+import { printSheet, sheetModel } from './printsheet.js';
 import { drawDraft } from './render.js';
 import { mountWifPreview } from './wifpreview.js';
 import { MAX_ENTRIES, clearEntries, loadLibrary, removeEntry, saveLibrary, tileFromStrings, updateEntry } from './storage.js';
@@ -391,6 +392,26 @@ export function mountHistory({ onStart, onSeeAll, onChange, notify }) {
   $('detail-wif').addEventListener('click', () => exportCurrent('wif'));
   $('detail-csv').addEventListener('click', () => exportCurrent('csv'));
   $('detail-png').addEventListener('click', () => exportCurrent('png'));
+  $('detail-pdf').addEventListener('click', () => {
+    const entry = current();
+    if (!entry || !hasTile(entry)) return;
+    const recognised = isRecognised(entry);
+    printSheet(
+      sheetModel({
+        title: displayName(entry),
+        whenText: `Saved ${formatWhen(entry, { time: true })}`,
+        status: recognised ? 'Recognised' : 'Needs check',
+        weaveName: entry.name,
+        matchPercent: matchPercent(entry),
+        repeat: repeatSize(entry),
+        counts: entry.counts,
+        note: entry.note,
+        tile: tileFromStrings(entry.tile),
+        photoSrc: entry.thumbnail,
+        draftSrc: detail.draft.toDataURL('image/png'),
+      }),
+    );
+  });
 
   /** Keep a typed name or note as soon as the field loses focus. */
   function saveField(field, limit, input) {

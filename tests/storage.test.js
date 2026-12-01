@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
-import { addEntry, clearEntries, loadLibrary, removeEntry, tileFromStrings, tileToStrings } from '../src/app/storage.js';
+import { MAX_ENTRIES, addEntry, clearEntries, loadLibrary, removeEntry, tileFromStrings, tileToStrings, willDropOldest } from '../src/app/storage.js';
 
 // A tiny stand-in for the browser's localStorage.
 function installStorage({ failWrites = false } = {}) {
@@ -59,4 +59,10 @@ test('updateEntry changes one scan and leaves the rest', async () => {
   assert.equal(one.name, 'a');
   assert.equal(two.label, undefined);
   assert.equal(updateEntry(99, { label: 'x' }), false);
+});
+
+test('willDropOldest is true only when the library is full', () => {
+  assert.equal(willDropOldest([]), false);
+  assert.equal(willDropOldest(Array.from({ length: MAX_ENTRIES - 1 }, (_, id) => ({ id }))), false);
+  assert.equal(willDropOldest(Array.from({ length: MAX_ENTRIES }, (_, id) => ({ id }))), true);
 });

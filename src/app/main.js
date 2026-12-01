@@ -31,13 +31,15 @@ import { mountIdentify } from './identify.js';
 import { saveFile, saveText, savedMessage, toFilename } from './download.js';
 import { mountWifPreview } from './wifpreview.js';
 import { catalogEntryFor } from './catalog.js';
-import { confidenceLabel, whyLines } from './explain.js';
+import { confidenceLabel, guessLabel, whyLines } from './explain.js';
 import { formatPerCm } from './records.js';
 import { drawDraft, drawPhoto, locateCell } from './render.js';
 import { createSampleCanvas } from './sample.js';
 import { keepOriginal, prepareSource } from './source.js';
-import { addEntry, removeEntry, tileToStrings } from './storage.js';
+import { addEntry, loadLibrary, MAX_ENTRIES, removeEntry, tileToStrings, willDropOldest } from './storage.js';
 import { formatZoom } from './zoom.js';
+import { printSheet, sheetModel } from './printsheet.js';
+import { tabFromHash, weaveFromHash } from './route.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -61,6 +63,7 @@ const els = {
   autoAngle: $('auto-angle'),
   warpHorizontal: $('warp-horizontal'),
   weaveName: $('weave-name'),
+  seeGuide: $('see-guide'),
   weaveBadge: $('weave-badge'),
   weaveDetail: $('weave-detail'),
   meter: document.querySelector('.meter'),
@@ -99,6 +102,7 @@ const state = { original: null, source: null, result: null, summary: null, hasSc
 
 /** Set once the History module and the WIF preview are mounted, at the bottom of this file. */
 let historyTab = null;
+let guide = null;
 let wifPreview = null;
 
 /** The live camera: which way it faces, its video track, and the hint loop. */
@@ -453,8 +457,11 @@ function renderResult() {
   wifPreview?.refresh();
 
   const entry = catalogEntryFor(weave.best);
+  els.seeGuide.hidden = !entry;
+  if (entry) els.seeGuide.href = `#guide/${entry.id}`;
   els.weaveName.textContent = entry ? entry.title : weave.best;
-  els.weaveBadge.textContent = weave.recognised ? 'Recognised' : 'Best guess';
+  const crossings = result.grid.cols * result.grid.rows;
+  els.weaveBadge.textContent = guessLabel(weave, crossings);
   els.weaveBadge.classList.toggle('is-low', !weave.recognised);
   els.weaveDetail.textContent = !weave.recognised
     ? `Closest match: ${weave.best}`
@@ -463,11 +470,10 @@ function renderResult() {
       : weave.best;
   els.meterFill.style.setProperty('--v', percent);
   els.meter.classList.toggle('is-low', !weave.recognised);
-  els.confidenceLabel.textContent = confidenceLabel(weave.score);
+  els.confidenceLabel.textContent = confidenceLabel(weave.score, crossings);
   els.confidenceValue.textContent = `${percent}%`;
   els.whyList.replaceChildren(...whyLines({ weave, repeat, grid: result.grid }).map((text) => textItem(text)));
-  const matches = [{ name: weave.best, score: weave.score }, ...weave.alternatives];
-  els.alternatives.replaceChildren(...matches.map(createMatchRow));
+  els.alternatives.replaceChildren(...weave.types.map((type, index) => createMatchRow(type, index === 0)));
   renderFacts(entry);
 
   els.repeat.textContent = `${repeat.ends} ends × ${repeat.picks} picks`;
@@ -477,10 +483,11 @@ function renderResult() {
   setSaveState(false);
 }
 
-/** One bar in the closest-matches list. */
-function createMatchRow({ name, score }) {
+/** One bar in the weave-types list. The best one is marked. */
+function createMatchRow({ name, score }, isBest = false) {
   const percent = Math.round(score * 100);
   const row = document.createElement('li');
+  row.classList.toggle('is-best', isBest);
   const fill = document.createElement('span');
   fill.className = 'bars__fill';
   fill.style.setProperty('--v', percent);
@@ -585,6 +592,27 @@ async function exportAs(kind) {
   if (message) notify(message);
 }
 
+/** One printable page (Save as PDF in the print dialog) for the scan on screen. */
+function exportPdf() {
+  if (!state.summary) return;
+  const { repeat, weave } = state.summary;
+  const crossings = state.result.grid.cols * state.result.grid.rows;
+  printSheet(
+    sheetModel({
+      title: weave.recognised ? weave.name : `${weave.best} (best guess)`,
+      whenText: new Date().toLocaleDateString(undefined, { dateStyle: 'long' }),
+      status: guessLabel(weave, crossings),
+      weaveName: weave.best,
+      matchPercent: Math.round(weave.score * 100),
+      repeat,
+      counts: currentCounts(),
+      tile: repeat.tile,
+      photoSrc: els.photo.toDataURL('image/jpeg', 0.85),
+      draftSrc: els.draft.toDataURL('image/png'),
+    }),
+  );
+}
+
 /** The Save button reads "Saved" until the scan changes (a corrected mark, a new grid position). */
 function setSaveState(saved) {
   els.save.disabled = saved;
@@ -605,9 +633,10 @@ function saveToLibrary() {
 
   // Saving a corrected scan replaces the earlier save of the same photo.
   if (state.savedId) removeEntry(state.savedId);
+  const dropsOldest = willDropOldest(loadLibrary());
   const saved = addEntry({
     id,
-    name: weave.name,
+    name: weave.recognised ? weave.name : weave.best, // a guess is saved by its closest match and flagged "Needs check"
     date: now.toISOString().slice(0, 10),
     savedAt: now.toISOString(),
     thumbnail: thumbnail.toDataURL('image/jpeg', 0.6),
@@ -622,7 +651,7 @@ function saveToLibrary() {
   if (saved) {
     state.savedId = id;
     setSaveState(true);
-    notify('Saved to History');
+    notify(dropsOldest ? `Saved. History keeps ${MAX_ENTRIES} scans, so the oldest was removed. Use Back up to keep more.` : 'Saved to History');
   } else {
     state.savedId = null;
     showMessage('Could not save. Browser storage is full or blocked.');
@@ -643,12 +672,6 @@ function scanAgain() {
 
 // The current tab lives in the URL hash (#scan, #history, ...). That makes the
 // Back button, reloads and the installed app's shortcuts all work.
-const TABS = ['scan', 'history', 'identify', 'guide'];
-
-function tabFromHash() {
-  const name = location.hash.slice(1);
-  return TABS.includes(name) ? name : 'scan';
-}
 
 /** Slide the tab underline under the current tab. */
 function moveTabIndicator() {
@@ -672,6 +695,12 @@ function showTab(tab, { animate = true } = {}) {
   const canAnimate = animate && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (canAnimate) document.startViewTransition(apply);
   else apply();
+}
+
+/** When the hash names a Guide card (#guide/twill), scroll to it once the tab has switched. */
+function showGuideCard() {
+  const id = weaveFromHash(location.hash);
+  if (id && guide) setTimeout(() => guide.focus(id), 120);
 }
 
 /** Go to a tab. Changing the hash fires `hashchange`, which does the switching. */
@@ -746,6 +775,7 @@ function bindEvents() {
   els.fieldOfView.addEventListener('input', () => state.result && renderThreadCounts());
 
   $('export-wif').addEventListener('click', () => exportAs('wif'));
+  $('export-pdf').addEventListener('click', exportPdf);
   $('export-csv').addEventListener('click', () => exportAs('csv'));
   $('export-png').addEventListener('click', () => exportAs('png'));
   els.save.addEventListener('click', saveToLibrary);
@@ -755,7 +785,10 @@ function bindEvents() {
     const tab = event.target.closest('button')?.dataset.tab;
     if (tab) goToTab(tab);
   });
-  window.addEventListener('hashchange', () => showTab(tabFromHash()));
+  window.addEventListener('hashchange', () => {
+    showTab(tabFromHash(location.hash));
+    showGuideCard();
+  });
 
   window.addEventListener('online', showConnection);
   window.addEventListener('offline', showConnection);
@@ -764,7 +797,7 @@ function bindEvents() {
 setView('home');
 mountLoom($('loom-canvas'), $('loom-name'));
 mountIdentify($('identify-body'));
-mountGuide($('guide-list'), $('guide-search'));
+guide = mountGuide($('guide-list'), $('guide-search'));
 historyTab = mountHistory({
   onStart: () => goToTab('scan'),
   onSeeAll: () => goToTab('history'),
@@ -772,7 +805,8 @@ historyTab = mountHistory({
   notify,
 });
 wifPreview = mountWifPreview($('wif-preview'), $('wif-body'), () => state.summary?.repeat.tile);
-showTab(tabFromHash(), { animate: false });
+showTab(tabFromHash(location.hash), { animate: false });
+showGuideCard();
 requestAnimationFrame(moveTabIndicator);
 window.addEventListener('resize', moveTabIndicator);
 showConnection();

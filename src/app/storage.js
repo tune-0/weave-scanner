@@ -54,6 +54,11 @@ export function updateEntry(id, changes) {
   return writeLibrary(entries);
 }
 
+/** True when saving one more scan pushes the oldest out of the library. */
+export function willDropOldest(entries) {
+  return entries.length >= MAX_ENTRIES;
+}
+
 /** @returns {boolean} false if the browser refused to store it */
 export function addEntry(entry) {
   return writeLibrary([entry, ...loadLibrary()]);

@@ -64,7 +64,7 @@ export function createWeaveCard(weave) {
   return card;
 }
 
-/** The searchable grid of every weave, grouped. */
+/** The searchable grid of every weave, grouped. Returns `focus(id)`, which scrolls to a card and highlights it. */
 export function mountGuide(listRoot, searchInput) {
   const render = () => {
     const query = searchInput.value.trim().toLowerCase();
@@ -82,4 +82,19 @@ export function mountGuide(listRoot, searchInput) {
   };
   searchInput.addEventListener('input', render);
   render();
+
+  return {
+    focus(id) {
+      if (searchInput.value) {
+        searchInput.value = '';
+        render(); // a search could be hiding the card
+      }
+      const card = listRoot.querySelector(`[data-weave="${CSS.escape(id)}"]`);
+      if (!card) return;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      card.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      card.classList.add('is-focus');
+      setTimeout(() => card.classList.remove('is-focus'), 2400);
+    },
+  };
 }

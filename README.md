@@ -105,8 +105,49 @@ thread size found, and the runner-up guesses, and exports everything as CSV. Sen
 the constants in `crossings.js`, `period.js` and `angle.js`.
 
 `npm run stress` is a second check: it renders known weaves under bad lighting, noise, blur, yarn twist and
-two-colour cloth and reports how many the engine still names correctly. It currently misses only when threads are
-under about 6 pixels wide.
+two-colour cloth and reports how many the engine still names correctly. It names the six core weaves (plain, twill, satin, sateen,
+basket) correctly in every condition except when threads are under about 6 pixels wide. Honeycomb is the least robust of
+the textured weaves (its large floats blur together in two-colour cloth and heavy noise).
+
+## Textured weaves and the Guide link
+
+Besides plain, twill, satin, sateen, rib and basket, the scanner now names **honeycomb (waffle)**, **huckaback** and
+**Bedford cord** from the pattern of crossings on the face. They use the same patterns as their Guide diagrams
+(a test keeps the two in step), so they are schematic: real cloth of these types varies a lot, and a close match
+is a hint, not proof. Check against the label or the Identify questions.
+
+A result shows **See in Guide**, which opens the Guide at that weave's card and highlights it. The address
+`#guide/twill` does the same from anywhere (route code in `route.js`).
+
+## PDF
+
+**PDF** (under a result, and in a saved scan) opens the browser's print dialog on a clean one-page sheet: the photo,
+the draft, weave and match, repeat, thread counts, the loom draft (shafts, treadles, threading, treadling, tie-up) and
+your notes. Choose **Save as PDF** there (on iPhone: Share, then Save to Files). It works offline and needs no library.
+A saved scan prints its small saved thumbnail, so print from the Scan tab right after scanning for a sharper photo.
+Code: `printsheet.js` (the words are plain data and tested) and the `@media print` section of `styles.css`.
+
+## Saving limits
+
+History keeps the newest 40 scans. Saving the 41st removes the oldest and the toast says so, with a reminder to use Back up.
+
+## Checks and releases
+
+- `npm test` runs the unit tests (no install needed), and `npm run stress` renders known weaves under bad light, noise and blur.
+- `npm run e2e` is a browser smoke test: every tab at 320, 390, 768 and 1280 px (no sideways scroll, no console errors),
+  scan, save, PDF, tab routing and offline use. It needs Playwright, which is not an app dependency:
+  `npm install --no-save playwright && npx playwright install chromium`. GitHub Actions runs all three.
+- `npm run release -- patch` (or `minor` / `major`) raises the version in `package.json` and the cache name in `sw.js`
+  together, so installed copies update. `.vercelignore` keeps `lab.html`, `tools/`, `tests/`, `e2e/` and `docs/` off the live site.
+
+## Best guess and confidence
+
+The app always shows its closest weave, even when it is not a firm match, so there is never an empty answer. A match
+under 80% is badged **Best guess**, and one near what random marks would score is badged **Low-confidence guess**
+with a stronger caution. That level depends on the number of crossings read (`lowConfidenceBelow` in `explain.js`):
+noise scores at most 54% on a normal photo but up to 70% on a tiny view, so a small view needs a higher score before
+it counts as medium. **All weave types** lists Plain, Twill, Satin, Rib and Basket with their match, best first.
+A guess is saved to History under its closest weave and marked **Check**.
 
 ## Zoom
 
@@ -153,6 +194,8 @@ and Light / Flip buttons when the device supports them. Only the square is captu
       history.js                 History tab, Recent scans card, detail sheet
       backup.js                  backup file: build, check and merge (no DOM, tested)
       records.js                 filtering, totals and date formatting for saved scans (no DOM, tested)
+      route.js                   which tab a URL hash names (#History, #guide?x=1 all work)
+      printsheet.js              the printable PDF sheet
       zoom.js                    zoom maths (crop region, camera zoom range). No DOM code, so it is tested
       icons.js                   every icon the app draws
       storage.js, download.js, source.js, sample.js

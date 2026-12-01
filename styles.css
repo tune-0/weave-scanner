@@ -2219,3 +2219,156 @@ body[data-view='result'] .eyebrow {
     transform: translate(-50%, -50%) scale(1);
   }
 }
+
+/* ---------- Weave-types list: the best type is marked ---------- */
+
+.bars li.is-best .bars__name,
+.bars li.is-best .bars__value {
+  font-weight: 700;
+}
+
+.matches__note {
+  margin: 0.6rem 0 0;
+  font-size: 0.8125rem;
+}
+
+/* ---------- Printable sheet (Save as PDF) ----------
+   Built by printsheet.js and shown only while printing. Colours are fixed so dark mode never prints dark. */
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body.is-printing {
+    background: #fff !important;
+  }
+
+  body.is-printing > *:not(#print-sheet) {
+    display: none !important;
+  }
+
+  body.is-printing .print-sheet {
+    display: block;
+    color: #111;
+    background: #fff;
+    font: 11pt/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet p,
+  .print-sheet dd {
+    color: #111;
+  }
+
+  .print-sheet__title {
+    margin: 0;
+    font: 700 22pt/1.15 Georgia, 'Times New Roman', serif;
+  }
+
+  .print-sheet p.print-sheet__sub {
+    margin: 0.2em 0 1em;
+    color: #555;
+  }
+
+  .print-sheet h2 {
+    margin: 1.4em 0 0.4em;
+    padding-bottom: 0.2em;
+    border-bottom: 1px solid #bbb;
+    font-size: 12pt;
+  }
+
+  .print-sheet__figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8mm;
+    margin-bottom: 1em;
+    break-inside: avoid;
+  }
+
+  .print-sheet__figure {
+    margin: 0;
+  }
+
+  .print-sheet__figure img {
+    display: block;
+    max-width: 78mm;
+    max-height: 78mm;
+    border: 1px solid #bbb;
+    image-rendering: pixelated;
+  }
+
+  .print-sheet__figure figcaption {
+    margin-top: 0.3em;
+    color: #555;
+    font-size: 9pt;
+  }
+
+  .print-sheet__list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.15em 1.2em;
+    margin: 0;
+  }
+
+  .print-sheet__list dt {
+    color: #555;
+  }
+
+  .print-sheet__list dd {
+    margin: 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  .print-sheet p.print-sheet__foot {
+    margin-top: 2em;
+    color: #777;
+    font-size: 9pt;
+  }
+}
+
+/* ---------- Export rows on small screens ----------
+   Export WIF takes the full width, and PNG, PDF and CSV share the line under it. Older browsers keep the wrapping row. */
+
+@media (max-width: 32rem) {
+  .actions:has(> #export-wif),
+  .actions:has(> #detail-wif) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  #export-wif,
+  #detail-wif {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Guide: the card a result linked to ---------- */
+
+a.text-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.weave-card.is-focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weave-card.is-focus {
+    animation: card-flash 1.2s var(--ease-out, ease-out) 2;
+  }
+}
+
+@keyframes card-flash {
+  50% {
+    outline-offset: 6px;
+  }
+}

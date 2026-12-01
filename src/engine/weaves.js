@@ -55,7 +55,19 @@ function buildLibrary() {
     add(`${size}-end satin (step ${step}, warp-faced)`, size, size, (x, y) => mod(x - step * y, size) !== 0);
     add(`${size}-end sateen (step ${step}, weft-faced)`, size, size, (x, y) => mod(x - step * y, size) === 0);
   }
+
+  // Textured weaves. Their face patterns are the same as the Guide's diagrams (a test keeps the two in step).
+  add('Honeycomb weave (waffle)', 6, 6, (x, y) => Math.floor(Math.max(Math.abs(x - 2.5), Math.abs(y - 2.5))) % 2 === 0);
+  const HUCK = ['10101010', '01010101', '10000001', '01010101', '10101010', '01111110', '10101010', '01010101'];
+  add('Huckaback weave', 8, 8, (x, y) => HUCK[y][x] === '1');
+  add('Bedford cord weave (lengthwise cords)', 8, 4, (x, y) => (x < 2 ? (x + y) % 2 === 0 : true));
   return entries;
+}
+
+/** Every library weave with its tile, for tests and tools. */
+export function libraryTiles() {
+  library ??= buildLibrary();
+  return library;
 }
 
 /** Best agreement between the draft and a library tile, over every shift of the tile. */
@@ -80,7 +92,7 @@ function bestAgreement(draft, candidate) {
 
 /**
  * Name the weave in a draft.
- * @returns {{ name: string, best: string, score: number, recognised: boolean, alternatives: { name: string, score: number }[] }}
+ * @returns {{ name: string, best: string, score: number, recognised: boolean, alternatives: { name: string, score: number }[], types: { name: string, score: number }[] }}
  */
 export function identifyWeave(draft) {
   library ??= buildLibrary();
@@ -94,13 +106,35 @@ export function identifyWeave(draft) {
 
   const top = ranked[0];
   const recognised = top.agreement >= RECOGNISED_AT;
+
+  // Best agreement for each kind of weave, so people can see how the guess compares across types.
+  const bestByType = new Map();
+  for (const { name, agreement } of ranked) {
+    const type = weaveType(name);
+    if (!bestByType.has(type)) bestByType.set(type, agreement);
+  }
+  const types = [...bestByType].map(([name, score]) => ({ name, score }));
   return {
     name: recognised ? top.name : 'Complex or unrecognised weave',
     best: top.name, // the closest library weave, even when it is not a firm match
     score: top.agreement,
     recognised,
     alternatives: ranked.slice(1, 4).map(({ name, agreement }) => ({ name, score: agreement })),
+    types, // every weave type, best first: [{ name: 'Twill', score }]
   };
+}
+
+/** The broad kind of weave a library name belongs to: Plain, Twill, Satin, Rib, Basket, Honeycomb, Huckaback or Bedford cord. */
+export function weaveType(name) {
+  const lower = name.toLowerCase();
+  if (lower.includes('honeycomb')) return 'Honeycomb';
+  if (lower.includes('huckaback')) return 'Huckaback';
+  if (lower.includes('bedford')) return 'Bedford cord';
+  if (lower.includes('basket')) return 'Basket';
+  if (lower.includes('rib')) return 'Rib';
+  if (lower.includes('satin') || lower.includes('sateen')) return 'Satin';
+  if (lower.includes('twill')) return 'Twill';
+  return 'Plain';
 }
 
 /** "2/2 twill (S)" and "2/2 twill (Z)" are the same family: "2/2 twill". */
